@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焊接与上电排错</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 和项目里的课程同一套：一步只讲一件事，现场照着勾，不讲废话
+   IDEA 焊台边上的一张工单：左手拿烙铁，右手刷手机，做一步勾一步
+   PICTURE 每种焊点缺陷画成剖面小图，旁边是“好焊点”对照；上电排错是一列从上往下的检查站
+   COLOUR 沿用课程配色：浅灰底、白卡片、蓝色强调；红色只给“立刻拔电池”；绿色只给“合格”
+   TYPE Noto Serif SC 做标题，系统无衬线做正文；LAYOUT 手机单栏，宽屏两栏卡片 */
+:root{--bg:#f4f5f7;--surface:#fff;--surface-2:#eef0f3;--border:#e1e4e9;--text:#1a1e26;--muted:#5d6573;--accent:#2563eb;--accent-text:#fff;
+--ok:#15803d;--bad:#dc2626;--warn:#b45309;--pcb:#1f6f4a;--pcb2:#175a3b;--cu:#c98a3c;--tin:#c9ced6;--tin2:#8d949f;--body:#2b2f36;--cap:#b8bec8;--silk:#f4f5f7;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0d1015;--surface:#151920;--surface-2:#1c212a;--border:#282e39;--text:#e5e8ee;--muted:#98a1b0;--accent:#60a5fa;--accent-text:#0b1220;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--pcb:#1d5c3f;--pcb2:#154530;--tin:#d5dae2;--tin2:#7d8592;--body:#0b0d11;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1015;--surface:#151920;--surface-2:#1c212a;--border:#282e39;--text:#e5e8ee;--muted:#98a1b0;--accent:#60a5fa;--accent-text:#0b1220;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--pcb:#1d5c3f;--pcb2:#154530;--tin:#d5dae2;--tin2:#7d8592;--body:#0b0d11;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.25;margin:0;text-wrap:balance}
+p{margin:0 0 .7em}
+a{color:var(--accent)}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{padding:26px 0 14px}
+.eyebrow{color:var(--muted);font-size:14px;margin:0 0 6px}
+h1{font-size:clamp(28px,5vw,44px);margin-bottom:10px}
+.lede{color:var(--muted);max-width:40em}
+.prog{display:flex;align-items:center;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.bar{flex:1 1 200px;height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden;border:1px solid var(--border)}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.prog b{font-variant-numeric:tabular-nums;white-space:nowrap}
+nav.tabs{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+nav.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:6px 14px;font-size:15px;min-height:38px;display:inline-flex;align-items:center}
+nav.tabs a:hover{border-color:var(--accent)}
+section{padding:30px 0 10px}
+section>h2{font-size:clamp(23px,3.4vw,30px);margin-bottom:6px}
+.sub{color:var(--muted);margin-bottom:16px;max-width:44em}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h3{font-size:18px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:460px){.card.defect .pics{grid-template-columns:minmax(0,1fr)}}
+ul.ck{list-style:none;margin:0;padding:0}
+ul.ck li{border-top:1px solid var(--border)}
+ul.ck li:first-child{border-top:0}
+ul.ck label{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;cursor:pointer;min-height:44px}
+ul.ck input{appearance:none;flex:none;width:24px;height:24px;margin:2px 0 0;border:2px solid var(--muted);border-radius:7px;display:grid;place-content:center;cursor:pointer;background:var(--surface)}
+ul.ck input:checked{background:var(--ok);border-color:var(--ok)}
+ul.ck input:checked::after{content:"";width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+ul.ck input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul.ck input:checked+span{color:var(--muted)}
+ul.ck input:checked+span .t{text-decoration:line-through}
+.t{font-weight:600}
+.d{display:block;font-size:14px;color:var(--muted)}
+.d a{word-break:break-all}
+.kw{display:inline-block;background:var(--surface-2);border-radius:6px;padding:0 6px;font-size:14px;margin:2px 4px 2px 0}
+.note{font-size:14px;color:var(--muted)}
+.warnbox{border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--surface));padding:12px 14px;border-radius:0 10px 10px 0;margin:10px 0 14px}
+.okbox{border-left:4px solid var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--surface));padding:12px 14px;border-radius:0 10px 10px 0;margin:10px 0 14px}
+/* 缺陷卡 */
+.defect .pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.defect figure{margin:0;background:var(--surface-2);border-radius:10px;padding:6px 6px 2px}
+.defect figure svg{display:block;width:100%;height:auto}
+.defect figcaption{font-size:14px;line-height:1.4;text-align:center;color:var(--muted);padding:2px 0 4px}
+.defect figcaption.bad{color:var(--bad);font-weight:600}
+.defect figcaption.good{color:var(--ok);font-weight:600}
+.defect dl{margin:0;display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 8px;font-size:15px}
+.defect dt{color:var(--muted);font-weight:600}
+.defect dd{margin:0}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filter button,.btn{font:inherit;font-size:15px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer}
+.filter button[aria-pressed=true]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.btn:focus-visible,.filter button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 流程 */
+.flow{position:relative;padding-left:0;list-style:none;margin:0}
+.step{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:0 0 26px}
+.step:not(:last-child)::after{content:"";position:absolute;left:34px;bottom:-26px;width:2px;height:26px;background:var(--border)}
+.step:not(:last-child)::before{content:"";position:absolute;left:29px;bottom:-10px;border:6px solid transparent;border-top-color:var(--muted);z-index:1}
+.step[data-s=ok]{border-color:var(--ok)}
+.step[data-s=bad]{border-color:var(--bad)}
+.shead{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;font-family:"Noto Serif SC",serif}
+.step[data-s=ok] .num{background:var(--ok);color:#fff}
+.step[data-s=bad] .num{background:var(--bad);color:#fff}
+.step h3{font-size:18px;margin:6px 0 4px}
+.how{font-size:15px}
+.how ul,.fix ul{margin:4px 0 6px;padding-left:1.2em}
+.pass{font-size:15px;color:var(--ok);font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.acts button{font:inherit;font-size:15px;border-radius:10px;padding:8px 16px;min-height:44px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.acts .y[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.acts .n[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+.fix{display:none;margin-top:10px;border-top:1px dashed var(--border);padding-top:10px;font-size:15px}
+.step[data-s=bad] .fix{display:block}
+.fix h4{margin:0 0 4px;font-size:15px;color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:14px}
+footer{color:var(--muted);font-size:14px;padding:30px 0 50px}
+.resetrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--border)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--muted);font-size:13px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <p class="eyebrow">琛光 E1 Mini · 12 月 6 日周日现场用</p>
+  <h1>焊接与上电排错手册</h1>
+  <p class="lede">照着从上往下做，做完一项勾一项。勾选只存在这台手机的浏览器里。配合 docs/11（复刻指南）和 docs/12（日程表）用。</p>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><b id="ptext">0 / 0</b></div>
+  <div class="resetrow"><button class="btn" id="reset">清空所有勾选</button><span class="note" id="resetnote"></span></div>
+</header>
+<nav class="tabs" aria-label="章节"><div class="wrap">
+  <a href="#watch">焊前看什么</a><a href="#setup">开焊前准备</a><a href="#order">按位号焊接</a><a href="#defects">焊点对照</a><a href="#power">上电排错</a><a href="#quick">现象速查</a>
+</div></nav>
+<main class="wrap">
+
+<section id="watch">
+  <h2>焊前看什么</h2>
+  <p class="sub">周四、周五晚上各花半小时看完。链接都是搜得到的真实页面；B 站标题来自搜索结果，我没有逐个看完，挑不顺眼的跳过就行。找不到的就用给的搜索词。</p>
+  <div class="grid">
+    <div class="card"><h3>必看（官方）</h3><ul class="ck" data-list="watch-a"></ul></div>
+    <div class="card"><h3>0603 / 贴片焊接</h3><ul class="ck" data-list="watch-b"></ul></div>
+    <div class="card"><h3>修焊点、量短路</h3><ul class="ck" data-list="watch-c"></ul></div>
+    <div class="card"><h3>图文（可以边焊边翻）</h3><ul class="ck" data-list="watch-d"></ul>
+      <p class="note" style="margin-top:8px">B 站搜索词：<span class="kw">SOT-23 MOS管 手工焊接</span><span class="kw">MPU6500 模块 排针 焊接</span><span class="kw">贴片二极管 正负极 怎么看</span><span class="kw">ESP32 烧录 Failed to connect</span><span class="kw">琛光 E1 Mini</span></p></div>
+  </div>
+</section>
+
+<section id="setup">
+  <h2>开焊前准备</h2>
+  <p class="sub">桌面布置和烙铁设定。这一步做好，后面一半的缺陷不会出现。</p>
+  <div class="card"><ul class="ck" data-list="setup"></ul></div>
+  <div class="okbox"><b>一个 0603 的正确手法</b>（官方建议同款）：① 一个焊盘先上一小点锡 → ② 镊子夹元件贴平推过去，烙铁熔开那点锡，元件落下后先拿开烙铁、再松镊子 → ③ 焊另一端：烙铁同时碰焊盘和元件端头，送一点点锡，<b>1~2 秒</b>拿开 → ④ 回头给第一端补一下（加点助焊膏重熔）。每个焊点加热别超过 3 秒，不行就停一下再来。</div>
+</section>
+
+<section id="order">
+  <h2>按位号焊接</h2>
+  <p class="sub">顺序：先小贴片，后大贴片，最后插件。位号对照 PCB 丝印或官方<a href="https://pcbbom.cherglowtech.com/pcb/E1MiniV1.3Y">在线元件位置图</a>。每焊完一个勾一个，焊完一组拿放大镜或手机微距拍一张。</p>
+  <div class="grid" id="orderGrid"></div>
+</section>
+
+<section id="defects">
+  <h2>焊点对照：长这样就要修</h2>
+  <p class="sub">图是侧面剖视（PCB 绿色，焊盘铜色，元件黑色加银色端头，焊锡银灰色）；少数是俯视，图下写了。左边永远是“好的样子”。</p>
+  <div class="filter" id="dfilter" role="group" aria-label="筛选">
+    <button aria-pressed="true" data-f="all">全部</button><button aria-pressed="false" data-f="smd">贴片</button><button aria-pressed="false" data-f="pol">方向</button><button aria-pressed="false" data-f="tht">插件</button>
+  </div>
+  <div class="grid" id="defGrid"></div>
+</section>
+
+<section id="power">
+  <h2>上电排错：从上往下一站一站过</h2>
+  <p class="sub">每一站点“正常”就往下走；点“不正常”会展开怎么查。<b>前一站没过，不要做下一站。</b></p>
+  <div class="warnbox"><b>任何时候</b>闻到焦味、看到冒烟、手摸有元件烫手（超过 2 秒受不了）：<b>立刻拔电池</b>，然后回到第 1 站。</div>
+  <ol class="flow" id="flow"></ol>
+</section>
+
+<section id="quick">
+  <h2>现象速查</h2>
+  <p class="sub">已经飞起来或者已经通电后出现的问题，直接按现象找。来源：官方 FAQ（docs/11 第 7 节）加上常见电路原因。</p>
+  <div class="card"><table class="stack"><thead><tr><th>现象</th><th>最可能的原因</th><th>先做什么</th></tr></thead><tbody id="qt"></tbody></table></div>
+  <div class="card"><h3>实在搞不定</h3><p>正反面各拍一张清楚的照片（光线够、对焦到焊点），写清楚“做到第几站、现象是什么、万用表读数多少”，发到 QQ 群 550386989 / 1103303002 / 1126111136，或者回到项目里问我。</p></div>
+</section>
+</main>
+<footer class="wrap">配套文档：docs/11 复刻指南、docs/12 周日日程表、docs/14 本手册的文字版。所有电压电流数值是经验范围，以官方资料为准。</footer>
+
+<script>
+{
+const S = (()=>{try{const k='solder-e1-v1';return{get:()=>JSON.parse(localStorage.getItem(k)||'{}'),set:o=>localStorage.setItem(k,JSON.stringify(o))}}catch(e){return{get:()=>({}),set:()=>{}}}})();
+let st={};try{st=S.get()}catch(e){st={}}
+const save=()=>{try{S.set(st)}catch(e){}};
+const esc=s=>String(s);
+
+/* ---------- 视频清单 ---------- */
+const L=(t,u,d)=>({t,u,d});
+const watch={
+ 'watch-a':[
+  L('琛光官方：E1 Mini 组装教程','https://www.bilibili.com/video/BV12vsX6xEDa/','整体流程，看一遍心里有数'),
+  L('琛光官方：网页遥控怎么用','https://www.bilibili.com/video/BV1GSsd6CEZ2/','首飞前看'),
+  L('琛光官方：漂移的分析和处理','https://www.bilibili.com/video/BV1Jisd6pE64/','飞起来以后再看'),
+  L('官方在线元件位置图（手机收藏）','https://pcbbom.cherglowtech.com/pcb/E1MiniV1.3Y','焊的时候对位号')],
+ 'watch-b':[
+  L('【新手必学的焊接技巧】0603 电阻电容焊接-烙铁','https://www.bilibili.com/video/BV1vN41117bs/','和这块板同尺寸'),
+  L('贴片电阻焊接教学 0805、0603','https://www.bilibili.com/video/BV18G4y1n7hj/','先上锡再推元件的手法'),
+  L('【搬】巴西老铁教你焊 0402 贴片电阻','https://www.bilibili.com/video/BV1Bv411L725/','比 0603 还小，看手法和助焊剂用法'),
+  L('焊接跟练教程！怎么焊好这 14 种常见元件？','https://www.bilibili.com/video/BV1YVWyzREbe/','SOT-23、排针、电解电容都有'),
+  L('【教程】贴片灯焊接超详细教程','https://www.bilibili.com/video/BV1Fy4y1s7Wz/','0805 LED，注意方向')],
+ 'watch-c':[
+  L('新手怎么正确使用吸锡线','https://www.bilibili.com/video/BV141421Z7fi/','连锡、锡多时用'),
+  L('万用表蜂鸣档怎么使用','https://www.bilibili.com/video/BV1SL4y1J7Mf/','上电前量短路靠它'),
+  L('如何查找电路板中的短路位置','https://www.bilibili.com/video/BV1sr4y1F7Hb/','第 1 站没过时看'),
+  L('如何用万用表二极管档检测电路是否短路','https://www.bilibili.com/video/BV1BF411Y7b6/','')],
+ 'watch-d':[
+  L('Adafruit 焊接指南：Common Problems（英文，图最清楚）','https://learn.adafruit.com/adafruit-guide-excellent-soldering/common-problems','好焊点和各种坏焊点的实拍'),
+  L('Adafruit 焊接指南：Surface Mount','https://learn.adafruit.com/adafruit-guide-excellent-soldering/surface-mount',''),
+  L('iFixit：如何焊接和拆焊（中文）','https://zh.ifixit.com/Guide/%E5%A6%82%E4%BD%95%E7%84%8A%E6%8E%A5%E5%92%8C%E6%8B%86%E7%84%8A/750','')]
+};
+for(const [k,arr] of Object.entries(watch)){
+  document.querySelector(`[data-list="${k}"]`).innerHTML=arr.map((x,i)=>item(`${k}-${i}`,x.t,`<a href="${x.u}">${x.u.replace(/^https?:\/\//,'').slice(0,60)}</a>${x.d?'<br>'+x.d:''}`)).join('');
+}
+function item(id,t,d){return `<li><label><input type="checkbox" data-id="${id}"${st[id]?' checked':''}><span><span class="t">${t}</span>${d?`<span class="d">${d}</span>`:''}</span></label></li>`}
+
+/* ---------- 准备 ---------- */
+const setup=[
+ ['桌面铺纸或硅胶垫，台灯从侧前方照，开窗通风','焊锡烟里有松香，别对着脸吹'],
+ ['烙铁温度设 320~350℃（有铅焊锡）','无铅焊锡调到 360~380℃；越高越容易烫坏焊盘'],
+ ['湿海绵或铜丝球就位，烙铁头先上一层新锡','烙铁头发黑不吃锡就是没保养，擦干净再上锡'],
+ ['助焊膏、0.5mm 焊锡、尖头镊子、吸锡带、放大镜都在手边',''],
+ ['元件按种类分到小碟子里，0603 的阻容一次只倒一种','0603 电阻有丝印数字，电容没有，弄混了很难认'],
+ ['在练习板上先焊 10~20 个 0603，焊点亮、无连锡再上正式板','周六晚做过可以直接勾'],
+ ['剪开 PCB：主板、电机座、支架分开，用锉刀或砂纸修毛刺',''],
+ ['开发板单独刷好固件，手机能搜到 Drone_WiFi','上电排错第 4~5 站，提前做最好']
+];
+document.querySelector('[data-list="setup"]').innerHTML=setup.map((x,i)=>item('setup-'+i,x[0],x[1])).join('');
+
+/* ---------- 按位号 ---------- */
+const order=[
+ ['① 0603 电阻（22 个阻容的一半）','小心别混',[
+  ['R1 R3 R5 R7 · 47Ω（丝印 470）','MOS 管栅极电阻，虚焊 → 对应电机不转'],
+  ['R2 R4 R6 R8 · 10kΩ（丝印 103）','栅极下拉，虚焊 → 没解锁电机就自己转'],
+  ['R11 · 10kΩ（103）',''],
+  ['R10 · 33kΩ（333）','一般是电池电压检测分压（推测），虚焊 → 电压显示不对'],
+  ['R9 R12 R13 R14 R15 · 1kΩ（102）','多是 LED 限流（推测）']]],
+ ['② 0603 电容','没有丝印，一包一包来',[
+  ['C1 C2 C3 C4 · 100nF',''],['C6 C8 C9 · 100nF','']]],
+ ['③ 较大贴片','注意方向的有 ⚠',[
+  ['C5 C7 · 22μF（0805）',''],
+  ['U1 · ME6118A33 稳压（SOT-89）','先焊中间大焊盘一侧再焊两脚；输出 3.3V'],
+  ['Q1~Q4 · AO3416 MOS 管（SOT-23）','三个脚，单脚那边先固定一个脚，看正了再焊另外两个'],
+  ['⚠ D1~D4 · B5819W 二极管（SOD-123）','元件竖线 = 负极，对准丝印竖线。1.1 版和 1.3 版方向相反，以手上板子丝印为准'],
+  ['⚠ LED1~LED5（0805，可不装）','绿点 / 背面箭头尖 = 负极，对准丝印尖头'],
+  ['⚠ C10 C11 · 470μF 电解（6.3×6.6）','顶部黑色半圆 = 负极，底座切角形状对准丝印']]],
+ ['④ 插件和模块','最后焊',[
+  ['U2 · PH2.0 电池座','先确认和电池插头对得上，红线对 +'],
+  ['H1 H2 · 15P 排母','先插在开发板上再一起焊，焊完排母不歪'],
+  ['⚠ MPU1 · MPU6500 模块','方向对丝印；至少焊 VCC GND SCL SDA AD0 NCS；每个脚都要饱满'],
+  ['U3~U6 · MX1.25 电机座（可选）','也可以直接焊电机线'],
+  ['电机座、支架插到主板，焊盘补锡加固','']]],
+];
+document.getElementById('orderGrid').innerHTML=order.map((g,gi)=>`<div class="card"><h3>${g[0]}</h3><p class="note">${g[1]}</p><ul class="ck">${g[2].map((x,i)=>item(`ord-${gi}-${i}`,x[0],x[1])).join('')}</ul></div>`).join('');
+
+/* ---------- 缺陷图 ---------- */
+const W=220,H=100,Y=66; // 板面 y
+const board=()=>`<rect x="0" y="${Y}" width="${W}" height="${H-Y}" fill="var(--pcb)"/><rect x="0" y="${Y+18}" width="${W}" height="${H-Y-18}" fill="var(--pcb2)"/>`;
+const pad=(x,w=36)=>`<rect x="${x}" y="${Y-3}" width="${w}" height="3" fill="var(--cu)"/>`;
+// 元件：x0 左端，长 100，高 22，带两个端头
+const chip=(x0=60,y0=Y-25,rot='')=>`<g ${rot}><rect x="${x0}" y="${y0}" width="100" height="22" rx="2" fill="var(--body)"/><rect x="${x0}" y="${y0}" width="14" height="22" rx="2" fill="var(--cap)"/><rect x="${x0+86}" y="${y0}" width="14" height="22" rx="2" fill="var(--cap)"/></g>`;
+const sh=`<linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="var(--tin)"/><stop offset="1" stop-color="var(--tin2)"/></linearGradient>`;
+// 好的凹面焊角：从焊盘外缘到端头外侧面 2/3 高
+const filL=(h=16,c='url(#tg)')=>`<path d="M34 ${Y-3} L60 ${Y-3} L60 ${Y-3-h} Q56 ${Y-6} 34 ${Y-3} Z" fill="${c}"/>`;
+const filR=(h=16,c='url(#tg)')=>`<path d="M186 ${Y-3} L160 ${Y-3} L160 ${Y-3-h} Q164 ${Y-6} 186 ${Y-3} Z" fill="${c}"/>`;
+const svg=(inner)=>`<svg viewBox="0 0 ${W} ${H}" role="img"><defs>${sh}<pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#9aa0a8"/><circle cx="1.5" cy="1.5" r="1.1" fill="#6f757d"/><circle cx="4" cy="3.6" r=".8" fill="#b9bec5"/></pattern></defs>${inner}</svg>`;
+const good=()=>svg(board()+pad(34)+pad(150)+chip()+filL()+filR());
+let capBuf='';const lbl=(x,y,t)=>{capBuf=t;return ''};
+const ring=(x,y,r=14)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>`;
+
+// 俯视：两个 SOT-23 式引脚 / 焊盘
+const topBoard=()=>`<rect width="${W}" height="${H}" fill="var(--pcb)"/>`;
+const tpad=(x,y,w=22,h=16)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--cu)"/>`;
+
+const defects=[
+ {k:'连锡（桥接）',c:'smd',view:'俯视 · 相邻两个焊盘',
+  g:()=>svg(topBoard()+tpad(40,30)+tpad(80,30)+tpad(150,30)+`<ellipse cx="51" cy="38" rx="9" ry="6" fill="url(#tg)"/><ellipse cx="91" cy="38" rx="9" ry="6" fill="url(#tg)"/><ellipse cx="161" cy="38" rx="9" ry="6" fill="url(#tg)"/>`+lbl(110,80,'各自分开','var(--ok)')),
+  b:()=>svg(topBoard()+tpad(40,30)+tpad(80,30)+tpad(150,30)+`<path d="M44 34 Q71 26 98 34 L98 44 Q71 50 44 44 Z" fill="url(#tg)"/><ellipse cx="161" cy="38" rx="9" ry="6" fill="url(#tg)"/>`+ring(71,39,22)+lbl(71,80,'两个焊盘被锡连起来')),
+  see:'焊盘之间有一道亮锡，或者像一滴水把两个脚包在一起。SOT-23、排母、MPU6500 的排针最容易出。',
+  harm:'电池正负被连上会直接短路发热；MOS 管脚连锡 → 电机常转或不转。',
+  fix:'先抹助焊膏，烙铁头擦干净，从连锡处往引脚外侧轻轻一带；不行就把吸锡带压在连锡上，烙铁压在吸锡带上 2~3 秒，<b>和吸锡带一起拿开</b>（别拖）。修完用万用表蜂鸣档确认两脚不通。'},
+ {k:'虚焊 / 没润湿',c:'smd',view:'侧面剖视',
+  g:good,
+  b:()=>svg(board()+pad(34)+pad(150)+chip()+filL()+`<ellipse cx="166" cy="${Y-18}" rx="11" ry="9" fill="url(#tg)"/>`+ring(170,Y-10,20)+lbl(110,16,'锡球挂在端头上，没流到焊盘')),
+  see:'锡是一个圆球，边缘和焊盘之间有一条缝或夹角很大（像水珠落在荷叶上），轻推元件会动。',
+  harm:'时通时断，最难查。E1 Mini 上 IMU 故障、某个电机不转，绝大多数是这个。',
+  fix:'加助焊膏，烙铁头同时贴住<b>焊盘和元件端头</b>，送一点新锡，等锡“摊开”流到焊盘上再拿开（1~2 秒）。烙铁头不吃锡的话先清理烙铁头。'},
+ {k:'冷焊',c:'smd',view:'侧面剖视',
+  g:good,
+  b:()=>svg(board()+pad(34)+pad(150)+chip()+filL()+`<path d="M186 ${Y-3} L160 ${Y-3} L160 ${Y-19} Q168 ${Y-20} 172 ${Y-12} Q178 ${Y-10} 180 ${Y-6} Q186 ${Y-6} 186 ${Y-3} Z" fill="url(#grain)"/>`+ring(172,Y-10,18)+lbl(110,16,'灰暗、表面颗粒、形状疙瘩')),
+  see:'焊点发灰、发暗、表面有砂纸一样的颗粒或裂纹，不像旁边的焊点那样亮。',
+  harm:'机械强度差，电机一振就裂，飞着飞着断电或某一路掉线。',
+  fix:'加助焊膏重新加热到完全熔化（看到表面变亮），拿开烙铁后<b>手和镊子别动</b>，等 1~2 秒凝固。温度太低或锡凝固时被碰到都会冷焊。'},
+ {k:'立碑',c:'smd',view:'侧面剖视',
+  g:good,
+  b:()=>svg(board()+pad(34)+pad(150)+`<g transform="rotate(-15 160 ${Y-3})"><rect x="138" y="${Y-63}" width="22" height="60" rx="2" fill="var(--body)"/><rect x="138" y="${Y-15}" width="22" height="12" rx="2" fill="var(--cap)"/><rect x="138" y="${Y-63}" width="22" height="12" rx="2" fill="var(--cap)"/></g>`+filR(18)+ring(60,Y-12,16)+lbl(52,24,'元件立起来，左边焊盘空着')),
+  see:'元件一端立起来，像墓碑。另一端的焊盘是空的。',
+  harm:'那一路完全断开：47Ω 立碑 → 电机不转；10k 立碑 → 电机乱转；100nF 立碑 → 可能重启或 IMU 读数跳。',
+  fix:'熔开站着的那一端，用镊子把元件放平压住，等凝固；再焊另一端，最后回来补第一端。原因通常是先焊的那端锡太多、或者只加热了一边。'},
+ {k:'锡太多',c:'smd',view:'侧面剖视',
+  g:good,
+  b:()=>svg(board()+pad(34)+pad(150)+chip()+filL()+`<path d="M190 ${Y-3} L158 ${Y-3} L158 ${Y-28} Q192 ${Y-36} 190 ${Y-3} Z" fill="url(#tg)"/>`+ring(176,Y-16,22)+lbl(110,16,'焊点鼓成球，盖过元件顶')),
+  see:'焊点是凸的、鼓成球，把端头整个包住、甚至爬到元件顶上；看不出元件的端头轮廓。',
+  harm:'自身多半能通，但容易和旁边焊盘连锡，也会盖住下面的虚焊。',
+  fix:'吸锡带吸掉一部分；或烙铁头擦干净后去碰一下，锡会被带走一些。目标是凹面的小斜坡。'},
+ {k:'锡太少',c:'smd',view:'侧面剖视',
+  g:good,
+  b:()=>svg(board()+pad(34)+pad(150)+chip()+filL()+filR(4)+ring(168,Y-6,14)+lbl(110,16,'只有薄薄一层，端头没包上')),
+  see:'焊盘上只有薄薄一层，元件端头侧面看不到锡的斜坡。',
+  harm:'强度不够，振动后变虚焊。',
+  fix:'加助焊膏，补一点点锡（0.5mm 锡丝送 1~2mm 就够），形成凹面斜坡，高度到端头的一半以上。'},
+ {k:'偏移 / 歪',c:'smd',view:'俯视',
+  g:()=>svg(topBoard()+tpad(40,34,40,32)+tpad(140,34,40,32)+`<rect x="58" y="38" width="104" height="24" fill="var(--body)"/><rect x="58" y="38" width="16" height="24" fill="var(--cap)"/><rect x="146" y="38" width="16" height="24" fill="var(--cap)"/>`),
+  b:()=>svg(topBoard()+tpad(40,34,40,32)+tpad(140,34,40,32)+`<g transform="rotate(14 110 50)"><rect x="70" y="30" width="104" height="24" fill="var(--body)"/><rect x="70" y="30" width="16" height="24" fill="var(--cap)"/><rect x="158" y="30" width="16" height="24" fill="var(--cap)"/></g>`+ring(76,58,14)+lbl(110,92,'一端只搭了一角')),
+  see:'元件斜着或整体偏到一边，某个端头只压到焊盘的一角。',
+  harm:'压得少的那端容易虚焊；偏得多会碰到相邻焊盘。',
+  fix:'熔开固定好的那一端，镊子把元件推正（端头各压住焊盘一半以上），再补焊。'},
+ {k:'锡珠 / 锡渣',c:'smd',view:'俯视',
+  g:()=>svg(topBoard()+tpad(40,30)+tpad(80,30)+`<ellipse cx="51" cy="38" rx="9" ry="6" fill="url(#tg)"/><ellipse cx="91" cy="38" rx="9" ry="6" fill="url(#tg)"/>`+lbl(110,80,'焊完用酒精刷干净','var(--ok)')),
+  b:()=>svg(topBoard()+tpad(40,30)+tpad(80,30)+`<ellipse cx="51" cy="38" rx="9" ry="6" fill="url(#tg)"/><ellipse cx="91" cy="38" rx="9" ry="6" fill="url(#tg)"/><circle cx="71" cy="40" r="3.5" fill="url(#tg)"/><circle cx="130" cy="62" r="3" fill="url(#tg)"/><circle cx="160" cy="30" r="2.5" fill="url(#tg)"/>`+ring(71,40,10)+lbl(110,86,'小锡球散在板上')),
+  see:'板面上散着小锡球，常卡在两个引脚之间或者被助焊剂粘住。',
+  harm:'现在没事，振动后滚到两个脚之间就是短路。',
+  fix:'镊子挑走，酒精 + 旧牙刷把整块板刷一遍；助焊剂残留也一起清掉。'},
+ {k:'方向装反（二极管 / LED / 电解）',c:'pol',view:'俯视 · SOD-123 二极管',
+  g:()=>svg(topBoard()+`<rect x="30" y="34" width="160" height="32" fill="none" stroke="var(--silk)" stroke-width="2"/><line x1="160" y1="34" x2="160" y2="66" stroke="var(--silk)" stroke-width="4"/>`+tpad(40,40,26,20)+tpad(154,40,26,20)+`<rect x="64" y="38" width="92" height="24" rx="3" fill="var(--body)"/><rect x="140" y="38" width="8" height="24" fill="var(--cap)"/>`+lbl(110,90,'元件竖线 = 丝印竖线','var(--ok)')),
+  b:()=>svg(topBoard()+`<rect x="30" y="34" width="160" height="32" fill="none" stroke="var(--silk)" stroke-width="2"/><line x1="160" y1="34" x2="160" y2="66" stroke="var(--silk)" stroke-width="4"/>`+tpad(40,40,26,20)+tpad(154,40,26,20)+`<rect x="64" y="38" width="92" height="24" rx="3" fill="var(--body)"/><rect x="72" y="38" width="8" height="24" fill="var(--cap)"/>`+ring(76,50,16)+lbl(110,90,'元件竖线在另一头')),
+  see:'B5819W：元件上的竖线（负极）没对准丝印竖线。LED：绿点 / 箭头尖没对准丝印尖头。470μF：黑色半圆不在丝印的负极那一边。',
+  harm:'二极管反了 = 电机两端被直接短路，<b>一推油门 MOS 管就烧</b>；电解电容反了会鼓包甚至爆；LED 反了只是不亮。',
+  fix:'焊前就拍照对丝印。已经焊反：两端轮流加热或加一大坨锡让两端同时熔化，镊子拨下来，吸锡带清干净焊盘，掉个头重焊。电解电容装反通过电的直接换新的。'},
+ {k:'焊盘翘起 / 烫掉',c:'smd',view:'侧面剖视',
+  g:good,
+  b:()=>svg(board()+pad(34)+`<path d="M150 ${Y-3} Q168 ${Y-14} 186 ${Y-12} L186 ${Y-9} Q168 ${Y-11} 150 ${Y} Z" fill="var(--cu)"/>`+chip()+filL()+ring(172,Y-10,18)+lbl(110,16,'铜箔离开板子翘起来')),
+  see:'焊盘边缘翘起、能看到下面的板材；或者整块铜皮跟着元件掉了。',
+  harm:'这一路断了，而且不能简单补焊。',
+  fix:'立刻停，别再加热。找到这个焊盘连出去的走线，刮掉一点绿油露出铜，用细漆包线或剪下的电阻脚从元件端头飞线过去。预防：温度别超过 380℃，每次加热 3 秒以内，不要用烙铁撬元件。'},
+ {k:'插件焊点：没填满 / 成球',c:'tht',view:'剖视 · 排针穿过 PCB',
+  g:()=>svg(`<rect x="0" y="30" width="${W}" height="24" fill="var(--pcb)"/><rect x="96" y="30" width="28" height="24" fill="var(--cu)"/><rect x="104" y="6" width="12" height="90" fill="var(--cap)"/><path d="M84 54 L136 54 L116 84 L104 84 Z" fill="url(#tg)"/><path d="M90 30 L130 30 L116 24 L104 24 Z" fill="url(#tg)"/>`+lbl(178,80,'小火山，看得到针','var(--ok)')),
+  b:()=>svg(`<rect x="0" y="30" width="${W}" height="24" fill="var(--pcb)"/><rect x="96" y="30" width="28" height="24" fill="var(--cu)"/><rect x="104" y="6" width="12" height="90" fill="var(--cap)"/><ellipse cx="110" cy="70" rx="16" ry="12" fill="url(#tg)"/><rect x="98" y="54" width="7" height="6" fill="var(--bg)"/>`+ring(110,64,22)+lbl(178,80,'锡球没接到焊盘')),
+  see:'好的：锥形小火山，针从中间露出来，焊盘铺满锡。坏的：锡是一个球挂在针上，或焊盘一圈没铺满、孔里有洞。',
+  harm:'排母、MPU6500 排针、电池座最常出。电池座虚焊 → 一推油门就断电重启。',
+  fix:'烙铁同时贴住焊盘和针，2~3 秒后从<b>另一侧</b>送锡，让锡被拉进孔里铺满焊盘。'}
+];
+const dg=document.getElementById('defGrid');
+dg.innerHTML=defects.map((d,i)=>{capBuf='';const gs=d.g(),gc=capBuf;capBuf='';const bs=d.b(),bc=capBuf;return `<div class="card defect" data-c="${d.c}"><h3>${d.k}</h3><div class="pics"><figure>${gs}<figcaption class="good">好的${gc?'：'+gc:''}</figcaption></figure><figure>${bs}<figcaption class="bad">要修${bc?'：'+bc:''}</figcaption></figure></div><p class="note">${d.view}</p><dl><dt>怎么认</dt><dd>${d.see}</dd><dt>后果</dt><dd>${d.harm}</dd><dt>怎么修</dt><dd>${d.fix}</dd></dl></div>`}).join('');
+// 每个 svg 的 id 需要唯一，避免多个 defs 冲突时显示异常
+let n=0;dg.querySelectorAll('svg').forEach(s=>{n++;const h=s.innerHTML.replace(/id="tg"/g,`id="tg${n}"`).replace(/url\(#tg\)/g,`url(#tg${n})`).replace(/id="grain"/g,`id="gr${n}"`).replace(/url\(#grain\)/g,`url(#gr${n})`);s.innerHTML=h});
+document.getElementById('dfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#dfilter button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;dg.querySelectorAll('.defect').forEach(c=>c.style.display=(f==='all'||c.dataset.c===f)?'':'none')});
+
+/* ---------- 上电流程 ---------- */
+const flow=[
+ {t:'目检：先用眼睛过一遍',how:'<b>不插开发板、不接电池。</b>放大镜或手机微距拍正反面，放大看：<ul><li>二极管 D1~D4、LED、470μF 方向对丝印</li><li>没有连锡、锡珠、立碑</li><li>MPU6500 每个脚都饱满</li></ul>',pass:'通过：方向全对，看不到明显缺陷',
+  fix:'<ul><li>对照上面“焊点对照”逐个修。</li><li>方向装反的必须现在改，通电后再改可能已经烧了东西。</li></ul>'},
+ {t:'量电池座正负：不能短路',how:'万用表打<b>电阻档（2kΩ 或自动）</b>，红表笔接电池座 +，黑表笔接 −。',pass:'通过：读数从很小慢慢往上涨，最后停在几百 Ω 以上或显示 OL。慢慢涨是 470μF 在充电，正常',
+  fix:'读数一直 &lt; 5Ω 不涨 = 短路。<ul><li>先拆掉嫌疑最大的：470μF（反了？）、电池座两脚连锡、ME6118 三个脚连锡、22μF / 100nF 两端连锡。</li><li>找短路位置的土办法：逐个看 VBAT 网络上的元件；还找不到就看“如何查找电路板中的短路位置”视频。</li><li>表笔对调再量一次，两次差很多说明是二极管或电解电容方向问题。</li></ul>'},
+ {t:'量每个电机焊盘两端',how:'同样电阻档，量 4 个电机座（或电机焊盘）的两个脚。',pass:'通过：不是 0；不同表读数不一样，四路彼此差不多就行',
+  fix:'某一路 &lt; 0.5Ω = 短路。<ul><li>看那一路的 B5819W 是否连锡或装反。</li><li>看 MX1.25 座两脚是否连锡。</li><li>和另外三路比：哪一路明显不一样，问题就在哪一路。</li></ul>'},
+ {t:'开发板单独插电脑：认出串口',how:'<b>开发板不插在飞机上。</b>用能传数据的线直插电脑 USB（别用扩展坞）。Windows 打开“设备管理器 → 端口（COM 和 LPT）”。',pass:'通过：出现 “USB-SERIAL CH340 (COMx)”，开发板电源灯亮',
+  fix:'<ul><li>啥也没出现：换线（很多线只能充电）、换 USB 口。</li><li>出现带黄色感叹号的“USB2.0-Serial”：没装 CH340 驱动，装 wch.cn 的 CH341SER。</li><li>开发板 USB 口发烫或电脑提示 USB 过流：开发板本身坏了，换一块。</li><li>如果是 CP2102 芯片的板子，要装 CP210x 驱动。</li></ul>'},
+ {t:'烧录固件',how:'Flash Download Tool：芯片选 ESP32，固件行<b>打勾</b>，地址 <code>0x00</code>，选上一步的 COM 口，START。',pass:'通过：进度条走几十秒，显示 FINISH / 完成',
+  fix:'<ul><li>1 秒就“完成”：固件那一行没打勾。</li><li>一直等待 / “Failed to connect”：按住 BOOT 点 START，开始写了再松；或者按住 BOOT 插 USB。</li><li>“串口被占用”：关掉 Arduino IDE、串口助手等所有用串口的软件。</li><li>写到一半失败：换线、降波特率（115200）重试。</li><li>还不行：用网页串口控制台 tools.cherglowtech.com/espwebconsole 看开机日志。</li></ul>'},
+ {t:'手机找到 Drone_WiFi',how:'刷完拔掉重插 USB。看开发板蓝灯闪一下，手机搜 WiFi。',pass:'通过：能搜到 Drone_WiFi（密码 12345678）',
+  fix:'<ul><li>搜到的是 ESP_xxxxxx：固件没刷进去，回第 5 站。</li><li>什么都搜不到：用网页串口控制台看是否在反复重启；USB 口供电不足也会重启，换个口。</li></ul>'},
+ {t:'插回飞机，第一次接电池（盯 5 秒）',how:'拔掉 USB。开发板插回排母，<b>注意方向（USB 口朝丝印标的那一边）</b>。<b>不装桨</b>。接电池后手指马上依次碰一下 ME6118、四个 MOS 管、MPU6500。<br>有万用表 10A 档的话可以把它串在电池正极和板子之间看电流（先接好表再插电池）。',pass:'通过：电源灯常亮、开发板蓝灯闪一下；没有元件烫手；电机不转；空载电流大约零点一几安（经验值，各板不同，不超过 0.5A 都算正常）',
+  fix:'<b>任何发烫、冒烟、电流 &gt; 1A：立刻拔电池。</b><ul><li>ME6118 烫：3.3V 那边有短路，查 3.3V 上的电容和 MPU6500 模块。</li><li>某个 MOS 管烫：那一路的栅极电阻 / 下拉电阻 / 二极管，或者 MOS 管本身装歪。</li><li>开发板插反会让 IMU 报错甚至烧坏，确认方向。</li><li>电源灯不亮但不烫：电池没电（收到的电池默认没电）、电池座虚焊、电池插头正负和座子不对。</li></ul>'},
+ {t:'量 3.3V',how:'电压档 20V。黑表笔接 GND（电池座 −），红表笔接 ME6118 输出脚，或开发板排母上的 3V3 脚、MPU6500 的 VCC。',pass:'通过：3.2~3.4V；电池满电时电池座两端约 4.1~4.2V',
+  fix:'<ul><li>0V：ME6118 虚焊或方向错（SOT-89 中间那个宽脚别和旁边连锡）。</li><li>明显低于 3V 而且 ME6118 发热：后面有短路或负载太大。</li><li>电池两端就低于 3.6V：先充电。</li></ul>'},
+ {t:'网页打开 192.168.4.1',how:'手机关移动数据，连 Drone_WiFi，用系统浏览器（不要用微信 / QQ 内置的）打开 http://192.168.4.1',pass:'通过：控制页面出来，能看到状态',
+  fix:'<ul><li>关掉“双 WiFi 加速 / 网络加速 / WLAN+”。</li><li>地址里的点和冒号用英文符号。</li><li>还不行换一台手机或电脑试。</li></ul>'},
+ {t:'IMU 正常：没有“IMU 故障”，ps 数值合理',how:'调试页输入 <code>ps</code>，把飞机放平看 roll / pitch；轻轻倾斜飞机看数字跟着变。',pass:'通过：没报 IMU 故障；数字跟着倾斜变化。还没校准前偏几度正常，下一站校准',
+  fix:'<ul><li>提示 IMU 故障 / 数据是 NAN 或全 0：<b>MPU6500 虚焊或连锡最常见</b>，6 个脚全部加助焊膏重熔一遍。</li><li>模块方向焊反、开发板插反也会这样。</li><li>数字不动或乱跳：SCL / SDA 两个脚重点补焊，量一下 VCC 是不是 3.3V。</li></ul>'},
+ {t:'六面校准 ca，再看 ps',how:'<b>拆桨。</b>输入 <code>ca</code>，按提示依次放：水平、机头朝上、机头朝下、右侧朝下、左侧朝下、倒置，每面静止 8 秒。完成后放平输入 <code>ps</code>。',pass:'通过：roll / pitch 在 ±2 以内（±0.5 以内很好）',
+  fix:'<ul><li>显示 170 多：没放正或六个面的顺序做错了，重做 ca。</li><li>超过 5：桌面不平或校准时手在抖，靠着墙角或书本重做。</li></ul>'},
+ {t:'没解锁时电机不转',how:'接着电池，不解锁，看四个电机。',pass:'通过：四个电机都不动',
+  fix:'<ul><li>某个电机自己转：那一路的 <b>10k 下拉电阻</b>（R2 / R4 / R6 / R8）虚焊或立碑，最常见。</li><li>补焊后还转：那一路 MOS 管漏源击穿了，换 AO3416。</li></ul>'},
+ {t:'逐个测电机：位置和转向',how:'<b>拆桨。</b>依次输入 <code>mfl</code>（左前）<code>mfr</code>（右前）<code>mrl</code>（左后）<code>mrr</code>（右后），每次看是哪一个转、往哪边转。',pass:'通过：转的是对应位置的电机；转向和丝印标的一致（对角两个同向）',
+  fix:'<ul><li>不转：那一路 <b>47Ω</b> 电阻（R1 / R3 / R5 / R7）或 MOS 管虚焊；电机插座连锡；拿一节 1.5V 电池直接碰电机两根线，看电机本身好不好。</li><li>转错位置：电机插错座。</li><li>转向反：红蓝线和黑白线的电机装错位置，按丝印颜色换过来。</li><li>转得没力气、MOS 管发烫：查那一路二极管是不是装反或连锡。</li></ul>'},
+ {t:'装桨：四只都向下吹风',how:'A / B 桨按说明装（桨叶高的一侧在转动方向前方）。解锁，油门推一点点，手放在飞机下方感受风。',pass:'通过：四个位置都向下吹风',
+  fix:'<ul><li>某个位置向上吹：这只桨装反（A / B 弄错）或电机转向反。</li><li>桨晃得厉害：桨孔和电机轴不匹配，或电机没卡紧在橡胶圈里。</li></ul>'},
+ {t:'首飞：离地 20~30cm 不翻',how:'3×3 米空地，人离 2 米。解锁 → 慢慢推油门 → 离地一点点 → 落地。重复几次。',pass:'通过：能平稳离地，往哪边飘可以用右摇杆修',
+  fix:'按官方顺序查：<ul><li>电池倍率 ≥ 25C、电充满</li><li>电机转向、电机位置（回第 13 站）</li><li>桨的方向（回第 14 站）</li><li>ps 数值（回第 11 站）</li><li>最后才怀疑虚焊短路（尤其电池座、MPU6500）</li></ul>一推油门就重启：电池倍率不够或电池座虚焊，470μF 没装也会加重。'}
+];
+const fl=document.getElementById('flow');
+fl.innerHTML=flow.map((s,i)=>`<li class="step" id="st${i}" data-s="${st['flow-'+i]||''}"><div class="shead"><div class="num">${i+1}</div><div><h3>${s.t}</h3><div class="how">${s.how}</div><p class="pass">${s.pass}</p><div class="acts"><button class="y" data-i="${i}" data-v="ok" aria-pressed="${st['flow-'+i]==='ok'}">正常</button><button class="n" data-i="${i}" data-v="bad" aria-pressed="${st['flow-'+i]==='bad'}">不正常</button></div><div class="fix"><h4>怎么查</h4>${s.fix}</div></div></div></li>`).join('');
+fl.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=b.dataset.i,v=b.dataset.v,k='flow-'+i;st[k]=st[k]===v?'':v;const li=document.getElementById('st'+i);li.dataset.s=st[k];li.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===st[k]));save();prog();
+  if(st[k]==='ok'){const nx=document.getElementById('st'+(+i+1));if(nx)setTimeout(()=>nx.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'}),150)}});
+
+/* ---------- 速查 ---------- */
+const quick=[
+ ['接上电池什么反应都没有','电池没电；电池座虚焊；插头正负和座子反了','充电；量电池座两端电压；补焊电池座'],
+ ['一推油门就重启 / 断电','电池倍率不够或没电；电池座虚焊；470μF 没装','换 25C 以上的满电电池；补焊电池座'],
+ ['提示 IMU 故障 / NAN / 全 0','MPU6500 虚焊或连锡；开发板插反','MPU6500 全部脚重熔；确认开发板方向'],
+ ['没解锁电机就转','那一路 10k 下拉电阻虚焊','补焊 R2/R4/R6/R8；还转就换 MOS'],
+ ['解锁后某个电机不转','47Ω 电阻或 MOS 虚焊；电机座连锡；电机坏','补焊 R1/R3/R5/R7 和 MOS；1.5V 电池测电机'],
+ ['MOS 管烧了 / 发烫','二极管装反或虚焊；电机线短路；电机堵转','查 D1~D4 方向；换 MOS 前先找到原因'],
+ ['一起飞就翻','桨装反；电机转向或位置错；没做 ca','回到上电第 11~14 站'],
+ ['推满油门也飞不起来','电池倍率 / 电量不够；电机转速低；桨差','换电池；确认电机是 4~5 万转的'],
+ ['找不到 Drone_WiFi','固件没刷进去；电池没电','回到第 5~6 站'],
+ ['网页打不开','开着移动数据或网络加速；用了微信浏览器','关数据，用系统浏览器'],
+ ['提示“被接管”','开了两个遥控网页','关掉一个'],
+ ['飞着往一边飘','校准不准；重心偏；桨或电机差异','重做 ca；看官方《漂移的分析和处理》']
+];
+document.getElementById('qt').innerHTML=quick.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+/* ---------- 进度 + 勾选 ---------- */
+function prog(){const boxes=[...document.querySelectorAll('ul.ck input')];const done=boxes.filter(b=>b.checked).length+flow.filter((_,i)=>st['flow-'+i]==='ok').length;const all=boxes.length+flow.length;document.getElementById('pbar').style.width=(100*done/all)+'%';document.getElementById('ptext').textContent=`完成 ${done} / ${all}`}
+document.addEventListener('change',e=>{const t=e.target;if(t.matches('ul.ck input')){st[t.dataset.id]=t.checked;save();prog()}});
+const rb=document.getElementById('reset'),rn=document.getElementById('resetnote');let armed=false,tm;
+rb.addEventListener('click',()=>{if(!armed){armed=true;rb.textContent='再点一次确认清空';rn.textContent='会清掉本页所有勾选和上电记录';clearTimeout(tm);tm=setTimeout(()=>{armed=false;rb.textContent='清空所有勾选';rn.textContent=''},4000);return}
+  st={};save();document.querySelectorAll('ul.ck input').forEach(b=>b.checked=false);document.querySelectorAll('.step').forEach(li=>{li.dataset.s='';li.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))});armed=false;rb.textContent='清空所有勾选';rn.textContent='已清空';prog()});
+prog();
+}
+</script>
+</body>
+</html>

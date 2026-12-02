@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07 · 第一台先复刻：琛光 E1 Mini · 从零做一架四轴</title>
+<meta name="description" content="自己设计的飞控出了问题，你分不清是焊接、电路还是代码的错。所以第一台先复刻一个成熟的开源项目，把“焊接 + 上电 + 首飞”这条链路走通。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>07 · 第一台先复刻：琛光 E1 Mini</h1>
+<blockquote>
+<p>自己设计的飞控出了问题，你分不清是焊接、电路还是代码的错。所以第一台先复刻一个成熟的开源项目，把“焊接 + 上电 + 首飞”这条链路走通。</p>
+</blockquote>
+<h2>它是什么</h2>
+<p>琛光 E1 Mini 是立创开源平台上的一个 ESP32 小四轴：<strong>ESP32 开发板（插上去）+ MPU6500 模块 + 4 路 MOS 管驱动 + 4 个 8520 空心杯电机，PCB 本身就是机架</strong>。焊好、刷固件，手机连它的 WiFi 打开网页就能飞。整机约 80 克，轴距约 118mm，1S 500mAh 电池飞 5~10 分钟。</p>
+<ul>
+<li>工程页：<a href="https://oshwhub.com/songge8/project_qqqyfdkm">https://oshwhub.com/songge8/project_qqqyfdkm</a></li>
+<li>官方文档：<a href="http://docs.cherglowtech.com/e-series/e1-mini">http://docs.cherglowtech.com/e-series/e1-mini</a></li>
+<li>授权：CC BY-NC-SA（禁止商用），飞控代码 GPL</li>
+</ul>
+<p>和本项目 300 元方案几乎是同一个结构，所以第 2、4 篇讲的原理在它身上全都适用：47Ω 栅极电阻、10k 下拉、续流二极管、470µF 大电容缓解电池压降，一个都不少。</p>
+<h2>买物料包，还是自己配</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>买作者物料包（推荐）</th>
+<th>自己配件 + 嘉立创打板</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>价格</td>
+<td>评论区说约 79 元含 PCB（以页面为准）</td>
+<td>单套用料约 45 元，但起购量 + 多家运费，实际 85~95 元</td>
+</tr>
+<tr>
+<td>到货</td>
+<td>一个包裹</td>
+<td>多家店、PCB 还要生产，凑齐慢</td>
+</tr>
+<tr>
+<td>选错件的风险</td>
+<td>没有</td>
+<td>有，评论区不少人买错开发板、电机转速不够、电池倍率不够</td>
+</tr>
+</tbody>
+</table>
+<p>第一次做，<strong>买物料包</strong>。省下的时间花在练焊接上更值。</p>
+<h2>三样最容易买错的东西</h2>
+<ol>
+<li><strong>开发板</strong>：30 针、ESP32-WROOM-32（没有后缀的 ESP32），<strong>不是</strong> S3 / C3 / 38 针。</li>
+<li><strong>电机</strong>：8520，3~3.7V，<strong>4~5 万转</strong>。轴径 1.0 或 1.2mm 都行，但桨孔必须和电机轴一样。红蓝线和黑白线代表两种转向。</li>
+<li><strong>电池</strong>：1S，<strong>25C 以上</strong>，500mAh 左右，厚度 &lt; 12mm，插头和板上插座一致。普通锂电（充电宝、耳机拆机）放电能力不够，一推油门就重启，原因见第 4 篇。</li>
+</ol>
+<h2>焊接顺序：先小后大，最后插件</h2>
+<p>这块板用的是 <strong>0603</strong> 阻容（1.6×0.8mm），作者原话：“30 年老焊工电烙铁焊接 0603 元件也不能保证一次成功”。所以：</p>
+<ol start="0">
+<li>先在练习板上焊 10~20 个 0603；</li>
+<li>剪开 PCB（主板、电机座、支架是连在一起的）；</li>
+<li>0603 电阻电容；</li>
+<li>0805 电容、SOT-23 MOS 管、SOD-123 二极管、SOT-89 稳压、LED；</li>
+<li>470µF 电解电容；</li>
+<li>电池座、两条 15P 排母（<strong>先插到开发板上再焊</strong>，排母不会歪）；</li>
+<li>MPU6500 模块；</li>
+<li>电机座和支架；</li>
+<li>万用表查短路；</li>
+<li>装电机；先<strong>不装桨</strong>。</li>
+</ol>
+<p><strong>为什么先小后大？</strong> 大元件焊上以后会挡住烙铁，旁边的小元件就够不着了。</p>
+<p><strong>有方向的元件</strong>：二极管（竖线 = 负极，<strong>1.1 版和 1.3 版方向相反</strong>，以手上 PCB 丝印为准）、LED、电解电容、MPU6500 模块、开发板本身。</p>
+<h2>刷固件</h2>
+<ol>
+<li>官方文档“下载”页下载 E1 Mini 固件（<strong>E1 Mini 和 E1 Nano 不通用</strong>）；</li>
+<li>装 CH340 驱动、乐鑫 Flash Download Tool；</li>
+<li><strong>开发板先单独连电脑</strong>，不要插在飞机上（没刷固件的开发板有些引脚默认会把电机带转）；</li>
+<li>芯片选 ESP32，固件那一行<strong>要勾选</strong>，地址 <code>0x00</code>，点 START。1 秒就“成功”说明没勾选；</li>
+<li>重新上电，手机能搜到 <code>Drone_WiFi</code>。</li>
+</ol>
+<h2>上电调试和首飞</h2>
+<ol>
+<li>开发板插回飞机，接电池；</li>
+<li>手机<strong>关掉移动数据</strong>，连 <code>Drone_WiFi</code>，用系统浏览器（不要用微信内置浏览器）打开 <code>http://192.168.4.1</code>；</li>
+<li>拆桨，在“调试”里：
+   - <code>ca</code>：六面校准（水平、机头朝上、朝下、右侧朝下、左侧朝下、倒置，每面静止 8 秒）；
+   - <code>ps</code>：放正看结果，roll / pitch 在 ±2 以内合格；
+   - <code>mfl</code> / <code>mfr</code> / <code>mrl</code> / <code>mrr</code>：逐个转电机，核对位置和转向；</li>
+<li>装桨，确认四只桨都<strong>向下吹风</strong>；</li>
+<li>3×3 米以上空地，人离 2 米，解锁 → 慢推油门 → 离地 20~30cm → 落地。</li>
+</ol>
+<p>网页是“美国手”：左摇杆上下 = 油门、左右 = 转向；右摇杆 = 前后左右。默认是自稳模式：松杆自动回正，<strong>但不会定高定点</strong>。</p>
+<p>起飞就翻、飞不起来，按这个顺序查：电池倍率 → 电量 → 电机转向 → 桨叶方向 → <code>ps</code> 校准值 → 虚焊短路。</p>
+<h2>以后怎么升级</h2>
+<ul>
+<li><strong>ELRS 遥控</strong>：接收机接到板上预留的 3 针口，固件默认支持 CRSF；</li>
+<li><strong>定高 / 定点</strong>：VL53L1X 激光测距 + PMW3901 光流，这也是电赛训练的第一个练习（第 10 篇）；</li>
+<li><strong>改代码</strong>：飞控源码在 GitHub <code>songge8/CF-Drone</code>。</li>
+</ul>
+<p>焊接和排错的细节单独写成了下一篇。</p><nav class="pn"><a href="06-firmware-sim3d.html">← 06 · 固件导读和 3D 模拟器：把真固件编译进浏览器</a><a href="08-solder.html" style="text-align:right">08 · 焊接与上电排错：前一站没过，不做下一站 →</a></nav>
+</main></body></html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01 · 为什么要自己做一架无人机，以及三档方案怎么选 · 从零做一架四轴</title>
+<meta name="description" content="这一篇讲清楚“做什么、花多少钱、先做哪台”。后面的文章都在回答“为什么这么做”。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>01 · 为什么要自己做一架无人机，以及三档方案怎么选</h1>
+<blockquote>
+<p>这一篇讲清楚“做什么、花多少钱、先做哪台”。后面的文章都在回答“为什么这么做”。</p>
+</blockquote>
+<h2>先说目标：不是买一架能飞的，而是弄懂它为什么能飞</h2>
+<p>市面上一两百块就能买到能飞的玩具四轴，为什么还要自己做？因为一架四轴几乎把电子、自动化方向的本科课程串成了一条线：</p>
+<table>
+<thead>
+<tr>
+<th>这一块</th>
+<th>对应的课 / 技能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>陀螺仪、加速度计</td>
+<td>传感器、I2C 通信、坐标系</td>
+</tr>
+<tr>
+<td>姿态解算（Mahony 互补滤波）</td>
+<td>信号处理、四元数</td>
+</tr>
+<tr>
+<td>串级 PID</td>
+<td>自动控制原理</td>
+</tr>
+<tr>
+<td>MOS 管驱动电机、PWM</td>
+<td>模电、功率电子</td>
+</tr>
+<tr>
+<td>ESP-NOW 无线遥控</td>
+<td>通信协议、数据包、校验</td>
+</tr>
+<tr>
+<td>画原理图和 PCB</td>
+<td>电路设计、制造工艺</td>
+</tr>
+<tr>
+<td>Python 仿真</td>
+<td>建模、数值计算</td>
+</tr>
+</tbody>
+</table>
+<p>更实际的一点：电赛控制类题目<strong>9 年出了 9 道飞行器题</strong>（见第 10 篇）。能把一架飞机从零飞稳的人，在队伍里是稀缺的。</p>
+<p>学到的东西也不只用在飞机上。平衡车、云台、机械臂、温控、3D 打印机，结构都是同一套：</p>
+<pre><code>传感器 → 估计状态 → 控制器（PID）→ 执行器
+</code></pre>
+<h2>三档方案：300 / 600 / 900 元</h2>
+<p>项目一开始做了三档方案，侧重点完全不同：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>300 元</th>
+<th>600 元</th>
+<th>900 元</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>飞控</td>
+<td><strong>自己写</strong>（ESP32）</td>
+<td>Betaflight 现成</td>
+<td>INAV / ArduPilot 现成</td>
+</tr>
+<tr>
+<td>电机</td>
+<td>8520 有刷空心杯</td>
+<td>0802 无刷</td>
+<td>1404 无刷</td>
+</tr>
+<tr>
+<td>遥控</td>
+<td>自制 ESP-NOW 遥控 / Xbox 手柄（10~50 米）</td>
+<td>ELRS（公里级）</td>
+<td>ELRS（公里级）</td>
+</tr>
+<tr>
+<td>场地</td>
+<td>室内</td>
+<td>室内 / 室外小场地</td>
+<td>室外开阔地</td>
+</tr>
+<tr>
+<td>定点 / 返航</td>
+<td>无（可升级定高）</td>
+<td>无</td>
+<td><strong>GPS 定点、返航、航线</strong></td>
+</tr>
+<tr>
+<td>学到什么</td>
+<td>传感器、滤波、PID、嵌入式、PCB</td>
+<td>无刷电调、调参、FPV</td>
+<td>导航、GPS、自主飞行</td>
+</tr>
+<tr>
+<td>危险程度</td>
+<td>低</td>
+<td>中</td>
+<td>较高（4S 锂电、3 寸桨能割伤手）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么主线是 300 元方案？</strong> 600 和 900 元方案用的是成熟开源飞控，装好、配好参数就能飞，你学到的是“怎么用”。300 元方案的飞控每一行代码都是自己的，你学到的是“为什么”。第一架自己写的飞控飞起来之后，再去用 Betaflight、ArduPilot，你会知道它们的每个参数在改什么。</p>
+<p>建议顺序：<strong>300 → 600 → 900</strong>。</p>
+<p><img loading="lazy" alt="300 元方案飞机接线图" src="../img/300_drone_wiring.jpg" /></p>
+<h2>300 元方案的全貌</h2>
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th>用什么</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大脑</td>
+<td>ESP32-S3</td>
+<td>双核 240MHz，跑 500Hz 控制循环绰绰有余；自带 WiFi，用 ESP-NOW 收遥控不用另买无线模块</td>
+</tr>
+<tr>
+<td>姿态传感器</td>
+<td>MPU6050（陀螺仪 + 加速度计）</td>
+<td>资料最多，便宜。缺点：已停产，以后可以换 ICM-42688-P</td>
+</tr>
+<tr>
+<td>电机</td>
+<td>8520 空心杯 ×4 + 65mm 桨</td>
+<td>有刷电机只要一个 MOS 管就能驱动，不需要电调，最适合入门</td>
+</tr>
+<tr>
+<td>电机驱动</td>
+<td>AO3400A N-MOS ×4</td>
+<td>“逻辑电平”MOS，3.3V 栅压就能完全打开</td>
+</tr>
+<tr>
+<td>遥控器</td>
+<td>ESP32-S3 + 两个摇杆 + OLED，或者 Xbox 手柄 + 一块中转板</td>
+<td>自己做最有成就感；已有手柄就最省钱</td>
+</tr>
+<tr>
+<td>电池</td>
+<td>1S 500~650mAh，<strong>25C 以上</strong></td>
+<td>倍率不够的电池一推油门电压就塌，飞控会重启（第 4 篇用仿真解释）</td>
+</tr>
+</tbody>
+</table>
+<p>大约 225~265 元能把飞机和自制遥控器都做出来。</p>
+<p><strong>两条做法：</strong></p>
+<ul>
+<li><strong>路线 A：开发板 + 模块 + 洞洞板</strong>。第一架强烈推荐，不用等 PCB，第一周电机就能转。</li>
+<li><strong>路线 B：用自己画的 PCB</strong>（第 5 篇）。板子小、轻，像个真产品。两条路线引脚完全一样，固件不用改。</li>
+</ul>
+<h2>实际先做了哪台：先复刻一台成熟的开源小四轴</h2>
+<p>讲道理，第一次焊板子就上自己设计的飞控，出问题时你分不清是焊接、电路还是代码的错。所以真正的顺序是：</p>
+<ol>
+<li><strong>先复刻一台口碑好的开源小四轴</strong>（琛光 E1 Mini，第 7 篇），练焊接、练上电排错、先体验“飞起来”。</li>
+<li><strong>同时在仿真和模拟器里</strong>把自己的飞控跑通（第 3、6 篇）。</li>
+<li>再做自己的 300 元飞控。</li>
+</ol>
+<p>为什么选琛光 E1 Mini？对比了 5 个立创开源的“自己焊”小四轴，它在“复刻的人多（出问题有人问）、作者还在更新、成本低、焊接难度低、能接 ELRS 遥控”这几项上最平衡。而且它和 300 元方案是同一路结构：ESP32 + 六轴 IMU + 8520 空心杯 + MOS 管驱动，焊它练出来的手感直接能用在自己的板子上。</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>主控</th>
+<th>焊接难度</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>琛光 E1 Mini</strong></td>
+<td>ESP32 开发板（插上去）</td>
+<td>★★☆</td>
+<td>最推荐，手机网页就能飞</td>
+</tr>
+<tr>
+<td>ESP32 迷你无人机</td>
+<td>ESP32 开发板</td>
+<td>★★☆</td>
+<td>复刻人数最多，但刚换新版 PCB</td>
+</tr>
+<tr>
+<td>耀坤 ESP32-S3</td>
+<td>ESP32-S3 开发板</td>
+<td>★★☆</td>
+<td>资料最细，但复刻反馈少</td>
+</tr>
+<tr>
+<td>STM32 空心杯四轴</td>
+<td>STM32F103（要焊芯片）</td>
+<td>★★★★</td>
+<td>想学 STM32 选它</td>
+</tr>
+<tr>
+<td>8051 四轴</td>
+<td>0.5mm 间距 48 脚芯片</td>
+<td>★★★★</td>
+<td>焊接太难</td>
+</tr>
+</tbody>
+</table>
+<p>下一篇开始讲原理：一架四轴到底是怎么飞起来的。</p><nav class="pn"><span></span><a href="02-how-it-flies.html" style="text-align:right">02 · 四轴为什么能飞：混控、姿态解算和串级 PID →</a></nav>
+</main></body></html>

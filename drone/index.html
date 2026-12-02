@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>目录 · 从零做一架四轴</title>
+<meta name="description" content="用 ESP32 自制四轴飞控：原理、电路、PCB、仿真、复刻、电赛训练">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href=""><b>从零做一架四轴</b></a><a href="#posts">文章</a><a href="#labs">互动实验室</a></div></header>
+<main class="wrap">
+
+<h1>从零做一架四轴：自制飞控、电路板和电赛训练</h1>
+<p>这是一个学习项目的完整记录：用 ESP32 自己写飞控、自己画 PCB、用 Python 和 ngspice 做仿真，把飞控固件编译进浏览器里飞；然后先复刻一台开源小四轴练焊接，最后把这些东西接到电子设计竞赛的训练上。</p>
+<p>每一篇都尽量讲清楚<b>为什么这样做</b>，而不只是“照着做”。</p>
+<img src="img/exp7_flight.gif" alt="仿真里的一次完整飞行">
+<h2 id="posts">文章（建议按顺序读）</h2>
+<ul class="list"><li><a href="posts/01-why.html">01 · 为什么要自己做一架无人机，以及三档方案怎么选</a><p>这一篇讲清楚“做什么、花多少钱、先做哪台”。后面的文章都在回答“为什么这么做”。</p></li><li><a href="posts/02-how-it-flies.html">02 · 四轴为什么能飞：混控、姿态解算和串级 PID</a><p>这是整个系列最核心的一篇。读完你应该能说清楚：飞控每 2 毫秒在做什么，以及每一步为什么不能省。</p></li><li><a href="posts/03-simulation.html">03 · 先在电脑上飞：8 个仿真实验和调参方法</a><p>真机一调参就可能炸机、断桨、烧电机。仿真的作用是：在动烙铁之前，先知道“改这个参数会发生什么”，并拿到一组数量级正确的起点。</p></li><li><a href="posts/04-circuit.html">04 · 电路：MOS 管、续流二极管、PWM 频率和电源轨</a><p>小四轴的电路很简单，但每个元件都有它存在的理由。这一篇用 ngspice 电路仿真把“为什么”画出来。</p></li><li><a href="posts/05-pcb.html">05 · 画 PCB：从原理图到嘉立创，以及一次“差点烧板”的评审</a><p>洞洞板能飞，但又大又重。这一篇讲自己画的飞控板和遥控器板：板上有什么、为什么这样摆，以及第一版里一个会烧板子的错误是怎么被查出来的。</p></li><li><a href="posts/06-firmware-sim3d.html">06 · 固件导读和 3D 模拟器：把真固件编译进浏览器</a><p>前面讲了原理，这一篇带你走一遍真实代码，然后讲一个比较“野”的做法：把飞控固件原样编译成 WebAssembly，在浏览器里用手柄飞。</p></li><li><a href="posts/07-e1mini.html">07 · 第一台先复刻：琛光 E1 Mini</a><p>自己设计的飞控出了问题，你分不清是焊接、电路还是代码的错。所以第一台先复刻一个成熟的开源项目，把“焊接 + 上电 + 首飞”这条链路走通。</p></li><li><a href="posts/08-solder.html">08 · 焊接与上电排错：前一站没过，不做下一站</a><p>小四轴做不出来，十有八九不是设计问题，而是焊接问题。这一篇是一份现场用的排错手册：怎么焊、怎么认坏焊点、怎么一站一站地上电。</p></li><li><a href="posts/09-safety.html">09 · 首飞之前：安全、法规和首飞清单</a><p>这一篇短，但最不能跳。小飞机看起来像玩具，锂电池和桨叶不是。</p></li><li><a href="posts/10-nuedc.html">10 · 电赛：控制类真题的规律，和该练什么</a><p>做飞机不只是好玩。全国大学生电子设计竞赛（电赛）的控制类题目里，飞行器题每年都出。这一篇把 2017–2025 年的控制类真题拆开看规律，再落到“该练什么”。</p></li><li><a href="posts/11-labs.html">11 · 四门交互课和一个赛题仿真：在浏览器里练</a><p>文章适合“读懂”，但控制这种东西要“动手拧旋钮”才有感觉。所以项目里做了几门交互课：每一页一个小实验，拖滑块就能看到曲线怎么变，配小测和错题本。都是纯网页，电脑、手机都能打开。</p></li><li><a href="posts/12-roadmap.html">12 · 接下来：学习路线和升级路线</a><p>系列的最后一篇。总结一下怎么按顺序学，以及飞起来之后还能往哪走。</p></li></ul>
+<h2 id="labs">互动实验室</h2>
+<p class="mut">都是纯网页，电脑和手机都能打开。</p>
+<div class="grid"><a href="lab/flight-course/"><b>飞控，看得见</b><span>交互课：从会翻的飞机到稳稳悬停，PID、混控、姿态解算一步一步拖滑块</span></a><a href="lab/sim3d/"><b>3D 飞行模拟器</b><span>真飞控固件编译成 WebAssembly，用手柄 / 键盘 / 手机飞，还能注入故障</span></a><a href="lab/solder/"><b>焊接与上电排错</b><span>手机上能勾选的现场清单，带焊点缺陷示意图</span></a><a href="lab/nuedc-route/"><b>电赛控制类训练路线</b><span>2017–2025 真题拆解、规律、PID 调参台、训练路线</span></a><a href="lab/nuedc-course/"><b>电赛基本功，看得见</b><span>交互课：八个技能专题，每章都有可拖的仿真</span></a><a href="lab/vision-course/"><b>飞行器视觉，看得见</b><span>交互课：下视相机找起降区、沿线飞、认 AprilTag</span></a><a href="lab/mspm0-course/"><b>MSPM0 小车，看得见</b><span>交互课：PWM、编码器、PID、巡线、陀螺仪、跑 2024H</span></a><a href="lab/nuedc-sim/"><b>电赛模拟赛题 3D 仿真</b><span>一键起飞、蛇形巡查、识别包裹、投放、派小车</span></a></div>
+<h2>下载</h2>
+<p><a href="downloads/drone-src.zip">项目源码包</a>：飞控和遥控器固件（PlatformIO）、Xbox 手柄中转、Python 仿真、ngspice 电路仿真、飞控板和遥控器板的 KiCad 工程与嘉立创打样文件。</p>
+<footer>价格、元件编号是写作时的参考，下单前请自己核对。仿真用的电机、电池、惯量参数都是估算值，真机一定需要再调。</footer>
+
+</main></body></html>

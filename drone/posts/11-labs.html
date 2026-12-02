@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 · 四门交互课和一个赛题仿真：在浏览器里练 · 从零做一架四轴</title>
+<meta name="description" content="文章适合“读懂”，但控制这种东西要“动手拧旋钮”才有感觉。所以项目里做了几门交互课：每一页一个小实验，拖滑块就能看到曲线怎么变，配小测和错题本。都是纯网页，电脑、手机都能打开。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>11 · 四门交互课和一个赛题仿真：在浏览器里练</h1>
+<blockquote>
+<p>文章适合“读懂”，但控制这种东西要“动手拧旋钮”才有感觉。所以项目里做了几门交互课：每一页一个小实验，拖滑块就能看到曲线怎么变，配小测和错题本。都是纯网页，电脑、手机都能打开。</p>
+</blockquote>
+<h2>飞控，看得见</h2>
+<p><a href="../lab/flight-course/">打开 →</a></p>
+<p>从“一台会翻的飞机”讲到“稳稳悬停”，七幕：</p>
+<ol>
+<li><strong>让它飘起来</strong>：飞机是个什么东西？</li>
+<li><strong>让它站稳</strong>：它为什么会翻？电脑用什么规则把它扶正？（P、I、D 一项一项加）</li>
+<li><strong>四个电机一起干活</strong>：混控、高度</li>
+<li><strong>让它知道自己歪没歪</strong>：互补滤波、卡尔曼、四元数、频谱</li>
+<li><strong>看清稳不稳、调得更好</strong>：不靠试，怎么事先知道参数好不好（频域、稳定裕度）</li>
+<li><strong>变成真的硬件</strong>：电机、电源、遥控、程序怎么落到电路板上</li>
+<li><strong>毕业挑战</strong></li>
+</ol>
+<p>它是第 2、3 篇的“可以动手”版本。</p>
+<h2>电赛基本功，看得见</h2>
+<p><a href="../lab/nuedc-course/">打开 →</a></p>
+<p>第 10 篇的八个专题，一个专题一章：PID、串级、视觉、识别、室内定位、通信、电源、机械，再加状态机和设计报告。每章都有能拖的仿真（比如串级 PID 的内外环带宽怎么配、光流积分怎么漂、帧解析怎么从丢字节中恢复）。</p>
+<h2>飞行器视觉，看得见</h2>
+<p><a href="../lab/vision-course/">打开 →</a></p>
+<p>在浏览器里渲染一个“下视相机”看到的场地，然后一步一步写出识别流水线：</p>
+<ol>
+<li><strong>看懂一帧画面</strong>：颜色空间、阈值、噪声</li>
+<li><strong>找到起降区</strong>：色块检测</li>
+<li><strong>沿线飞</strong>：找黑线、算偏差</li>
+<li><strong>认出包裹</strong>：AprilTag</li>
+<li><strong>接进飞行任务</strong>：像素偏差换算成地面距离 <code>dx = (u - cx) × h / fx</code>，交给位置环</li>
+</ol>
+<h2>MSPM0 小车，看得见</h2>
+<p><a href="../lab/mspm0-course/">打开 →</a></p>
+<p>电赛小车题已经写死“必须用 TI MSPM0”，这门课就是为副攻方向准备的。8 章：选板与 CCS / SysConfig、PWM 与 TB6612 电机驱动、编码器测速、速度环 / 位置环 PID、8 路灰度巡线、陀螺仪航向环、串口接视觉模块、完整跑 2024 年 H 题的四个任务。浏览器里有小车仿真和调参台，每章配 DriverLib C 代码。</p>
+<h2>电赛模拟赛题 3D 仿真</h2>
+<p><a href="../lab/nuedc-sim/">打开 →</a></p>
+<p>按近几届飞行器题的格式自己出了一道模拟题（<strong>不是真题</strong>）：</p>
+<blockquote>
+<p>4×3 米仓库地面划成 8×6 个方格。地面站上设两个禁飞格，画出覆盖其余方格的航线；无人机一键起飞，在 1 米高度按航线巡查，激光光斑扫过每个方格；识别散落的 AprilTag“包裹”并实时上报；返航降落偏差 ≤ 10cm。发挥部分：飞到指定包裹上方投放、引导 MSPM0 地面小车去取件、现场编程一个飞行动作。</p>
+</blockquote>
+<p>仿真里 E1 Mini 自己跑完整套任务：一键起飞、蛇形巡查、识别包裹、返航降落、投放、派小车。飞控仍然是本项目的固件（编译成 WebAssembly），上面加了光流、TOF、相机的模拟和一个位置控制器；指令表和控制器参数都能在网页里直接改。</p>
+<h3>航线规划怎么做</h3>
+<p>先按蛇形顺序列出所有非禁飞格，再用 BFS 求相邻两格之间不经过禁飞区的最短路，拼起来就是完整航线：</p>
+<pre><code class="language-python">def plan(nofly):                      # nofly: {(i, j), ...}
+    order = []
+    for j in range(1, H + 1):         # 奇数行从左到右，偶数行从右到左
+        row = range(1, W + 1) if j % 2 else range(W, 0, -1)
+        order += [(i, j) for i in row if (i, j) not in nofly]
+    route = [order[0]]
+    for nxt in order[1:]:
+        route += bfs(route[-1], nxt)  # 只走非禁飞格的最短路
+    return route
+</code></pre>
+<p>46 格左右 × 50cm ≈ 25m，以 0.4m/s 巡航约 60s，远低于 240s 的限制，时间留给识别确认和修正。</p>
+<h3>控制分三层</h3>
+<p>位置环（20–50Hz）→ 速度环（光流，50–100Hz）→ 飞控姿态环。到点判据：误差 &lt; 8cm 且持续 0.3s。投放时降到 50cm，切换成“视觉直接对准”：用 AprilTag 的像素偏差做位置环输入，误差 &lt; 3cm 持续 1s 再放，放完立刻爬升，免得桨风把包吹偏。</p>
+<h3>识别怎么防误检</h3>
+<p>连续 3 帧识别到同一个编号才算发现；用编号去重，每个包裹只报一次；光照不稳时关自动曝光，固定一个偏暗的曝光值，AprilTag 黑白对比强，很稳。</p><nav class="pn"><a href="10-nuedc.html">← 10 · 电赛：控制类真题的规律，和该练什么</a><a href="12-roadmap.html" style="text-align:right">12 · 接下来：学习路线和升级路线 →</a></nav>
+</main></body></html>

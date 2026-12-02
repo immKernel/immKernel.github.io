@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 · 固件导读和 3D 模拟器：把真固件编译进浏览器 · 从零做一架四轴</title>
+<meta name="description" content="前面讲了原理，这一篇带你走一遍真实代码，然后讲一个比较“野”的做法：把飞控固件原样编译成 WebAssembly，在浏览器里用手柄飞。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>06 · 固件导读和 3D 模拟器：把真固件编译进浏览器</h1>
+<blockquote>
+<p>前面讲了原理，这一篇带你走一遍真实代码，然后讲一个比较“野”的做法：把飞控固件原样编译成 WebAssembly，在浏览器里用手柄飞。</p>
+</blockquote>
+<h2>1. 固件结构</h2>
+<p><code>firmware/drone_fc/</code>，PlatformIO 工程，Arduino 框架，ESP32-S3。</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config.h</code></td>
+<td>引脚、PWM 频率、循环频率、PID 默认值、安全阈值，<strong>调参主要改这里</strong></td>
+</tr>
+<tr>
+<td><code>imu.h</code></td>
+<td>MPU6050 驱动：初始化、读数、陀螺仪零偏校准、加速度计水平校准</td>
+</tr>
+<tr>
+<td><code>ahrs.h</code></td>
+<td>Mahony 姿态解算</td>
+</tr>
+<tr>
+<td><code>pid.h</code></td>
+<td>PID（积分限幅、对测量值微分、D 项低通）</td>
+</tr>
+<tr>
+<td><code>motors.h</code></td>
+<td>4 路 LEDC PWM，19.5kHz、12 位</td>
+</tr>
+<tr>
+<td><code>radio.h</code></td>
+<td>ESP-NOW 收发</td>
+</tr>
+<tr>
+<td><code>main.cpp</code></td>
+<td>主循环、状态机、混控、串口命令行</td>
+</tr>
+</tbody>
+</table>
+<p><code>ahrs.h</code> 和 <code>pid.h</code> 的注释里都写着“和 <code>sim/quadsim.py</code> 里的一模一样”，这是有意的：仿真和真机用同一份算法，仿真的结论才能搬到真机上。</p>
+<h2>2. 上电时做的事（<code>setup()</code>）</h2>
+<pre><code class="language-c">motors.begin();          // 第一件事：确保电机是停的
+...
+if (!imu.begin(PIN_SDA, PIN_SCL)) { 红灯常亮，停在这里 }
+while (!imu.calibrateGyro()) { &quot;检测到晃动，重新校准&quot; }
+ahrs.initFromAcc(imu.acc);   // 直接用加速度计算初始姿态，不用慢慢收敛
+</code></pre>
+<p>为什么上电后 1 秒内不能动飞机？因为这段时间在测陀螺仪零偏。动了，零偏就测错了，飞起来姿态会一直漂。固件会检测晃动并重来。</p>
+<h2>3. 遥控协议：两边必须一模一样的“暗号”</h2>
+<p>遥控器和飞机之间用 ESP-NOW：乐鑫自家的无线协议，不用连路由器，延迟 1~3ms，空旷处 100 米以上。</p>
+<pre><code class="language-c">struct RcPacket {
+  uint16_t pair_id;    // 配对码，防止和同学的飞机串台
+  uint16_t seq;        // 包序号，用来统计丢包
+  int16_t roll, pitch, yaw;   // -1000 ~ 1000
+  uint16_t throttle;   // 0 ~ 1000
+  uint8_t flags;       // 解锁 / 特技模式 / 校准 / 定高
+  uint8_t checksum;    // 前面所有字节的异或
+};
+</code></pre>
+<p>设计上的几点考虑：</p>
+<ul>
+<li><strong>用整数不用浮点</strong>：包更小，两边不用担心浮点格式。</li>
+<li><strong><code>pair_id</code> + 校验和</strong>：收到的包先验配对码、再验校验，任何一项不对直接丢掉。教室里几个人一起飞时这很重要。</li>
+<li><strong><code>seq</code> 序号</strong>：飞机可以据此算丢包率，回传给遥控器显示“信号强度”。</li>
+<li>遥控器 50Hz 发；飞机 20Hz 回传电压和姿态。300ms 收不到就进失控保护。</li>
+</ul>
+<p>除了自制遥控器，还写了一个 <strong>Xbox 手柄中转</strong>：一块 ESP32 用 Bluepad32 通过蓝牙连手柄，再用 ESP-NOW 转发给飞机。RT 扳机当油门，很顺手。</p>
+<h2>4. 串口命令行：不用改代码就能调参</h2>
+<pre><code>status               显示姿态、电压、信号
+plot                 输出曲线给串口绘图器
+calacc               加速度计水平校准
+set rkp 0.025        实时改参数
+save                 存进 Flash
+motor 1 20           单独测试 M1（拆桨！）
+</code></pre>
+<p>为什么要做这个？因为“改一个数 → 重新编译 → 烧录 → 装电池 → 试”这个循环太慢了。能在线改参数，调参效率高一个数量级。</p>
+<h2>5. 3D 模拟器：同一份 main.cpp，跑在浏览器里</h2>
+<p><a href="../lab/sim3d/">打开 3D 飞行模拟器 →</a></p>
+<p>做法是：给固件写一层“假 Arduino”（<code>hal/</code>），把 <code>millis()</code>、<code>Wire</code>、<code>ledcWrite</code>、ESP-NOW 这些函数都换成调用 JavaScript；然后用 clang 把<strong>一行没改的</strong> <code>main.cpp</code>、<code>ahrs.h</code>、<code>pid.h</code> 编译成 WebAssembly。</p>
+<pre><code>firmware/drone_fc/src/*（一行不改） + hal/（假 Arduino）
+          │  clang --target=wasm32-wasi
+          ▼
+      fw.wasm   ← 飞控：setup()/loop()、Mahony、PID、混控、状态机、串口命令行
+          │
+          ▼
+      sim.js    ← “真实世界”：刚体、空心杯电机、电池内阻、稳压芯片掉压、ESP32 欠压复位、
+                   寄存器级的虚拟 MPU6050（量程、量化、低通、噪声、零偏温漂）、ESP-NOW 延迟和丢包
+          ▼
+      app.js    ← three.js 画面、Xbox 手柄 / 键盘 / 手机摇杆、仪表、调参、故障注入
+</code></pre>
+<p><code>fw_sources.sha256.txt</code> 记录了编译用的固件文件指纹，保证网页里跑的就是仓库里那份固件。</p>
+<p><strong>为什么值得这么做？</strong> 普通仿真（第 3 篇）验证的是“算法”，这个模拟器验证的是“固件”：状态机、解锁逻辑、失控保护、串口命令都是真代码在跑。在里面测过的场景包括：上电校准、解锁、起飞悬停、打杆、失控保护、电机半坏、IMU 断线 → 炸机锁定、老电池猛推油门 → 欠压重启。最后一个就是第 4 篇电源仿真里的第三种情况，在模拟器的“故障”页把电池内阻调到 0.35Ω、跳到快没电、猛推油门，就能亲眼看到飞机掉下来。</p>
+<p>模拟器有两个机型：琛光 E1 Mini（约 55g，默认）和 300 元方案（约 45g），参数都是按公开资料估算的。</p>
+<p>仿真不了：虚焊、走线干扰、机架共振、桨叶打滑、真实乱流、地面效应。</p><nav class="pn"><a href="05-pcb.html">← 05 · 画 PCB：从原理图到嘉立创，以及一次“差点烧板”的评审</a><a href="07-e1mini.html" style="text-align:right">07 · 第一台先复刻：琛光 E1 Mini →</a></nav>
+</main></body></html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03 · 先在电脑上飞：8 个仿真实验和调参方法 · 从零做一架四轴</title>
+<meta name="description" content="真机一调参就可能炸机、断桨、烧电机。仿真的作用是：在动烙铁之前，先知道“改这个参数会发生什么”，并拿到一组数量级正确的起点。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>03 · 先在电脑上飞：8 个仿真实验和调参方法</h1>
+<blockquote>
+<p>真机一调参就可能炸机、断桨、烧电机。仿真的作用是：在动烙铁之前，先知道“改这个参数会发生什么”，并拿到一组数量级正确的起点。</p>
+</blockquote>
+<h2>仿真里有什么</h2>
+<p>代码在 <code>sim/quadsim.py</code>（物理模型 + 飞控算法）和 <code>sim/experiments.py</code>（8 个实验）。</p>
+<p>“真实世界”这一半模拟了：</p>
+<ul>
+<li>45 克的四轴，转动惯量按 100mm 轴距估算；</li>
+<li>8520 空心杯电机：推力 ∝ 转速²，转速跟不上指令（30ms 惯性）；</li>
+<li>1S 500mAh 电池：越飞电压越低，大电流时还有压降；</li>
+<li>MPU6050：陀螺仪有噪声和零偏，加速度计被电机振动搞得很吵；</li>
+<li>3ms 的系统延迟、空气阻力、阵风、地面。</li>
+</ul>
+<p>“飞控”这一半和固件里的 C++ 代码<strong>一模一样</strong>：Mahony、串级 PID、混控、推力线性化，参数也一样。所以仿真里调出来的参数能直接当真机的起点。</p>
+<p><strong>为什么要把延迟、噪声、电池掉压都建进去？</strong> 因为理想模型里任何参数都能飞，那样的仿真没有意义。让飞机“难飞”的正是这些不完美。</p>
+<blockquote>
+<p>仿真不是真机。电机参数、惯量、振动都是估的。它给的是<strong>趋势和数量级</strong>，不是最终答案。</p>
+</blockquote>
+<h2>实验 1：P、PD、PID 的区别</h2>
+<p>上一篇讲过：只有 P 时永远差一点，I 项负责消掉“一直存在的偏差”（重心不正、某个电机偏弱）。</p>
+<p><img loading="lazy" alt="实验 1" src="../img/exp1_pid_terms.jpg" /></p>
+<h2>实验 2：Kp 太大、太小会怎样</h2>
+<ul>
+<li>Kp 太小（0.006）：像喝醉了一样慢慢晃；</li>
+<li>Kp 合适（0.020）：快速跟上，轻微过冲后稳定；</li>
+<li>Kp 太大（0.250）：高频抖动。真机上表现为电机“嗡嗡”叫、发烫。</li>
+</ul>
+<p><img loading="lazy" alt="实验 2" src="../img/exp2_kp_sweep.jpg" /></p>
+<p>这就是调参口诀“<strong>加到抖，再退回 70%</strong>”的来历：抖动的边界就是系统的稳定裕度，退回 70% 是给电池掉压、桨叶磨损这些变化留余量。</p>
+<h2>实验 3：为什么需要姿态解算</h2>
+<p>只用陀螺仪会漂，只用加速度计太吵，Mahony 两者取长补短（详见上一篇）。</p>
+<p><img loading="lazy" alt="实验 3" src="../img/exp3_estimator.jpg" /></p>
+<h2>实验 4：为什么是 500Hz</h2>
+<p>同一组激进参数，500Hz 平滑，100Hz 有锯齿，50Hz 振荡。控制频率越低，延迟越大，相位裕度越小。</p>
+<p><img loading="lazy" alt="实验 4" src="../img/exp4_loop_rate.jpg" /></p>
+<h2>实验 5：一阵风吹过来</h2>
+<p>1 秒时来一阵风（力矩冲击 + 0.5 秒侧向推力）。飞机最多被吹歪约 15°，0.6 秒内摆正。下面的曲线是 4 个电机：右前猛加、左后猛减，这就是在“对抗”这阵风。</p>
+<p><img loading="lazy" alt="实验 5" src="../img/exp5_gust.jpg" /></p>
+<h2>实验 6：电池越飞越没电</h2>
+<ul>
+<li><strong>手动固定油门</strong>：一开始刚好悬停，但电压一直掉，同样的油门推力越来越小，飞机先上后下，最后掉地上。真机上你会下意识一直推油门补偿。</li>
+<li><strong>气压计定高</strong>（升级功能）：飞控自动把油门从 60% 慢慢加到 80% 以上，高度一直保持 1 米。电压掉到 3.3V 以下时油门不够了，高度开始掉，<strong>这时候就该降落了</strong>。</li>
+</ul>
+<p><img loading="lazy" alt="实验 6" src="../img/exp6_battery_althold.jpg" /></p>
+<p>这个实验后来在电赛训练里还会用到：比赛中途不能换电池，“满电调好的参数，测到一半就不行了”是常见翻车原因，解决办法是<strong>油门电压补偿</strong>。</p>
+<h2>实验 7：一次完整的飞行</h2>
+<p>起飞 → 悬停 → 前飞 → 刹车 → 原地右转 90° → 右飞 → 下降落地。</p>
+<p><img loading="lazy" alt="实验 7 轨迹" src="../img/exp7_flight3d.jpg" /></p>
+<p><img loading="lazy" alt="实验 7 动画" src="../img/exp7_flight.gif" /></p>
+<h2>实验 8：推力线性化，做了反而没什么用</h2>
+<p>电机推力和 PWM 的平方成正比，所以固件对混控结果开了根号，想让“油门 → 推力”变成线性。仿真结果：<strong>在这架小飞机上，开不开几乎没区别。</strong></p>
+<p><img loading="lazy" alt="实验 8" src="../img/exp8_linearize.jpg" /></p>
+<p>这本身就是一个结论：不是所有“看起来很高级”的功能都有用，先用仿真验证一下再决定要不要做。</p>
+<h2>调参方法（真机照着做）</h2>
+<p>调参就是改 <code>config.h</code> 里的数字，或者连着 USB 在串口里输入 <code>set rkp 0.025</code> 实时改，改好了 <code>save</code>。</p>
+<p><strong>顺序：先内环（角速度），再外环（角度）。</strong> 因为外环的表现建立在内环之上，内环没调好，外环怎么调都不对。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认值</th>
+<th>太小</th>
+<th>太大</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rkp</code> 角速度环 P</td>
+<td>0.020</td>
+<td>软、晃悠</td>
+<td>高频抖、电机嗡嗡响、发烫</td>
+</tr>
+<tr>
+<td><code>rki</code> 角速度环 I</td>
+<td>0.15</td>
+<td>一直往一边偏</td>
+<td>慢慢地大幅摇摆</td>
+</tr>
+<tr>
+<td><code>rkd</code> 角速度环 D</td>
+<td>0.0006</td>
+<td>停下来时过冲、弹一下</td>
+<td>电机发烫、高频噪声</td>
+</tr>
+<tr>
+<td><code>akp</code> 角度环 P</td>
+<td>6.0</td>
+<td>回正很慢</td>
+<td>来回摆</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>先把 <code>rki</code>、<code>rkd</code> 设成 0；</li>
+<li><code>rkp</code> 从 0.010 开始，每次 ×1.3，直到开始高频抖，退回抖之前那个值的 70%；</li>
+<li><code>rkd</code> 从 0.0003 慢慢加，直到快速打杆回中时“弹一下”消失；</li>
+<li><code>rki</code> 设成 <code>rkp</code> 的 5~8 倍；</li>
+<li>最后调 <code>akp</code>。</li>
+</ol>
+<h2>自己可以做的实验</h2>
+<ol>
+<li>改 <code>mass</code>（比如加一个 10 克的摄像头），看默认参数还稳不稳；</li>
+<li>把电机时间常数改大，看 Kp 上限怎么变；</li>
+<li>把延迟改成 10ms，看会怎样；</li>
+<li>进阶：把 Mahony 换成卡尔曼滤波，对比实验 3 的误差。</li>
+</ol>
+<p>浏览器里也能直接玩：<a href="../lab/sim3d/">3D 飞行模拟器</a>（第 6 篇讲它怎么做的）。</p><nav class="pn"><a href="02-how-it-flies.html">← 02 · 四轴为什么能飞：混控、姿态解算和串级 PID</a><a href="04-circuit.html" style="text-align:right">04 · 电路：MOS 管、续流二极管、PWM 频率和电源轨 →</a></nav>
+</main></body></html>

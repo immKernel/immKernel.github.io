@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 · 焊接与上电排错：前一站没过，不做下一站 · 从零做一架四轴</title>
+<meta name="description" content="小四轴做不出来，十有八九不是设计问题，而是焊接问题。这一篇是一份现场用的排错手册：怎么焊、怎么认坏焊点、怎么一站一站地上电。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>08 · 焊接与上电排错：前一站没过，不做下一站</h1>
+<blockquote>
+<p>小四轴做不出来，十有八九不是设计问题，而是焊接问题。这一篇是一份现场用的排错手册：怎么焊、怎么认坏焊点、怎么一站一站地上电。</p>
+</blockquote>
+<p>手机上能勾选的网页版：<a href="../lab/solder/">焊接与上电排错</a>。</p>
+<h2>一、焊 0603 的正确手法</h2>
+<p>烙铁 320~350℃（有铅焊锡），无铅调到 360~380℃。</p>
+<ol>
+<li>一个焊盘先上一小点锡；</li>
+<li>镊子夹元件贴平推过去，烙铁熔开那点锡，元件落下后<strong>先拿开烙铁再松镊子</strong>；</li>
+<li>焊另一端：烙铁同时碰焊盘和端头，送一点点锡，1~2 秒拿开；</li>
+<li>回头给第一端加点助焊膏重熔。</li>
+</ol>
+<p>每个焊点加热别超过 3 秒，否则焊盘会翘起来。0603 电容没有丝印，<strong>一次只倒一种</strong>，混了就认不出来了。</p>
+<h2>二、坏焊点长什么样，在这块板上会造成什么</h2>
+<table>
+<thead>
+<tr>
+<th>缺陷</th>
+<th>怎么认</th>
+<th>在这块板上的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>连锡</strong></td>
+<td>两个焊盘之间有一道锡</td>
+<td>电池正负连上直接短路；MOS 脚连锡 → 电机常转或不转</td>
+</tr>
+<tr>
+<td><strong>虚焊</strong></td>
+<td>锡是个圆球挂在端头上，和焊盘有缝</td>
+<td>时通时断。IMU 故障、某电机不转大多是这个</td>
+</tr>
+<tr>
+<td><strong>冷焊</strong></td>
+<td>发灰、发暗、有颗粒</td>
+<td>一振就裂，飞着断电</td>
+</tr>
+<tr>
+<td><strong>立碑</strong></td>
+<td>元件一端立起来</td>
+<td>那一路断开：47Ω → 电机不转；10k → 电机乱转</td>
+</tr>
+<tr>
+<td><strong>方向反</strong></td>
+<td>二极管、电解、LED 没对丝印</td>
+<td>二极管反：MOS 一导通就短路电池；电解反会鼓包</td>
+</tr>
+<tr>
+<td><strong>锡珠</strong></td>
+<td>板面散着小锡球</td>
+<td>振动后滚到两脚间就是短路</td>
+</tr>
+</tbody>
+</table>
+<p><img loading="lazy" alt="焊点缺陷对照" src="../img/solder_defects.png" /></p>
+<p>注意“后果”这一列：<strong>每个元件坏掉都有它特定的症状</strong>。这就是第 4 篇讲每个元件作用的意义：知道 10k 下拉是干什么的，看到“没解锁电机就转”就知道去补哪个电阻。</p>
+<h2>三、上电排错：15 站</h2>
+<blockquote>
+<p>任何时候闻到焦味、看到冒烟、有元件烫手：<strong>立刻拔电池</strong>，回到第 1 站。</p>
+</blockquote>
+<pre><code>1 目检 → 2 电池座电阻 → 3 电机焊盘电阻 → 4 开发板认串口 → 5 烧录 → 6 搜到 WiFi
+→ 7 接电池（盯 5 秒） → 8 量 3.3V → 9 打开网页 → 10 IMU 正常
+→ 11 校准 → 12 未解锁电机不转 → 13 逐个测电机 → 14 装桨向下吹 → 15 首飞
+</code></pre>
+<p>为什么要这么啰嗦地分站？因为<strong>每一站只引入一个新变量</strong>。第 2 站之前不通电，所以短路不会烧东西；第 4~6 站开发板单独测，所以开发板的问题不会和飞机板的问题混在一起；第 13 站之前不装桨，所以电机乱转不会伤人。一站没过，问题一定在这一站新加的东西里。</p>
+<p>几个关键站：</p>
+<table>
+<thead>
+<tr>
+<th>站</th>
+<th>做什么</th>
+<th>通过标准</th>
+<th>不通过查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>电阻档量电池座正负</td>
+<td>读数从小慢慢涨到几百 Ω 以上（470µF 在充电）</td>
+<td>一直 &lt; 5Ω：电解方向、电池座连锡、稳压芯片连锡</td>
+</tr>
+<tr>
+<td>3</td>
+<td>量四路电机焊盘</td>
+<td>不是 0，四路差不多</td>
+<td>&lt; 0.5Ω：那一路二极管连锡或反</td>
+</tr>
+<tr>
+<td>7</td>
+<td>第一次接电池，摸芯片</td>
+<td>电源灯亮、不烫、电机不转</td>
+<td>稳压芯片烫 → 3.3V 侧短路；MOS 烫 → 那一路有问题</td>
+</tr>
+<tr>
+<td>10</td>
+<td>看 IMU</td>
+<td>倾斜时数字跟着变</td>
+<td><strong>MPU6500 六个脚全部重熔</strong>（最常见）</td>
+</tr>
+<tr>
+<td>12</td>
+<td>接电池不解锁</td>
+<td>四个电机都不动</td>
+<td>那一路 10k 下拉补焊</td>
+</tr>
+<tr>
+<td>13</td>
+<td>逐个测电机</td>
+<td>位置、转向对</td>
+<td>不转：47Ω / MOS 补焊；转向反：红蓝和黑白电机换位置</td>
+</tr>
+</tbody>
+</table>
+<h2>四、现象速查</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>最可能的原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接电池没反应</td>
+<td>电池没电、电池座虚焊、插头正负反</td>
+</tr>
+<tr>
+<td>一推油门重启</td>
+<td>电池倍率不够或没电、电池座虚焊、470µF 没装</td>
+</tr>
+<tr>
+<td>IMU 故障 / 数据全 0</td>
+<td>MPU6500 虚焊或连锡、开发板插反</td>
+</tr>
+<tr>
+<td>没解锁电机就转</td>
+<td>10k 下拉虚焊</td>
+</tr>
+<tr>
+<td>某个电机不转</td>
+<td>47Ω 或 MOS 虚焊、电机坏（用一节 1.5V 电池单独测）</td>
+</tr>
+<tr>
+<td>MOS 烧了</td>
+<td>二极管反或虚焊、电机线短路</td>
+</tr>
+<tr>
+<td>一起飞就翻</td>
+<td>桨装反、电机转向或位置错、没做校准</td>
+</tr>
+<tr>
+<td>往一边飘</td>
+<td>校准不准、重心偏、桨或电机差异</td>
+</tr>
+</tbody>
+</table>
+<h2>五、安全</h2>
+<p>调电机一定拆桨。顺序永远是：开网页 → 接电池 → 解锁 → 飞 → 上锁 → 拔电池。锂电充电时人别走开，放在防火袋里。</p><nav class="pn"><a href="07-e1mini.html">← 07 · 第一台先复刻：琛光 E1 Mini</a><a href="09-safety.html" style="text-align:right">09 · 首飞之前：安全、法规和首飞清单 →</a></nav>
+</main></body></html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 · 画 PCB：从原理图到嘉立创，以及一次“差点烧板”的评审 · 从零做一架四轴</title>
+<meta name="description" content="洞洞板能飞，但又大又重。这一篇讲自己画的飞控板和遥控器板：板上有什么、为什么这样摆，以及第一版里一个会烧板子的错误是怎么被查出来的。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>05 · 画 PCB：从原理图到嘉立创，以及一次“差点烧板”的评审</h1>
+<blockquote>
+<p>洞洞板能飞，但又大又重。这一篇讲自己画的飞控板和遥控器板：板上有什么、为什么这样摆，以及第一版里一个会烧板子的错误是怎么被查出来的。</p>
+</blockquote>
+<h2>1. 原理图和 PCB 是用脚本生成的</h2>
+<p>整套 KiCad 工程（原理图、PCB、嘉立创打样文件）都是 <code>hardware/gen/</code> 里的 Python 脚本生成的，布线用 Freerouting 自动完成，然后跑 KiCad DRC。好处是：改一个元件、改一个规则，重新跑一遍脚本，所有文件一起更新，不会出现“原理图改了 PCB 没改”。</p>
+<p>原理图是“标签式”的：每个引脚接一个网络名，同名就是相连。在 KiCad 里打开以后可以自由拖动、美化。</p>
+<p><img loading="lazy" alt="飞控板原理图" src="../img/drone_fc_schematic.jpg" /></p>
+<h2>2. 飞控板上有什么（50×50mm，两层）</h2>
+<p><img loading="lazy" alt="飞控板 PCB 正面" src="../img/drone_fc_pcb_front.jpg" /></p>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>用什么</th>
+<th>为什么这样设计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>USB-C</td>
+<td>带 USBLC6 防静电，CC 脚各 5.1k 下拉</td>
+<td>5.1k 下拉是告诉 C 口充电器“给我 5V”，少了很多充电器不出电</td>
+</tr>
+<tr>
+<td>电源自动切换</td>
+<td>插 USB 走肖特基二极管；拔掉 USB 由电池经 AO3401A（P-MOS）供电</td>
+<td><strong>电机只接电池</strong>，所以插着 USB 调试时电机没劲，比较安全</td>
+</tr>
+<tr>
+<td>3.3V 稳压</td>
+<td>AP2112K-3.3</td>
+<td>低压差（250mV@600mA），电池 3.5V 以上都能稳住</td>
+</tr>
+<tr>
+<td>主控</td>
+<td>ESP32-S3-WROOM-1 模组</td>
+<td><strong>天线伸出板边，下面不铺铜</strong>，否则 WiFi 信号很差</td>
+</tr>
+<tr>
+<td>IMU</td>
+<td>MPU6050 + 手册要求的外围电容</td>
+<td>放在板子<strong>正中心</strong>，离 MOS 管 22.7mm、离电机焊盘 26.5mm，减少振动和干扰</td>
+</tr>
+<tr>
+<td>电机驱动</td>
+<td>4 路 AO3400A + 47Ω + 10k + SS34</td>
+<td>原理见上一篇</td>
+</tr>
+<tr>
+<td>其他</td>
+<td>电池电压检测、红绿灯、RESET/BOOT 键、2×4 扩展口、背面 4 个测试点</td>
+<td>扩展口留给以后接激光测距、光流</td>
+</tr>
+</tbody>
+</table>
+<p>一些容易忽略的细节，都是照着数据手册逐项核对的：</p>
+<ul>
+<li>电池电压检测接 <strong>GPIO1（ADC1）</strong>。ESP32 开 WiFi 时 ADC2 不能用，接错了读数全是乱的。</li>
+<li>GPIO3 / 45 / 46 这些“上电时会被读取的脚”都没用，避免影响启动。</li>
+<li>MPU6050 的 X 轴朝机头，和固件的轴向对得上。</li>
+<li>电机编号：GPIO4→M1 右后 CW，GPIO5→M2 右前 CCW，GPIO6→M3 左后 CCW，GPIO7→M4 左前 CW，丝印和固件 <code>config.h</code> 一致。</li>
+</ul>
+<h2>3. 遥控器板（110×60mm）</h2>
+<p>ESP32-S3 + 两个 KY-023 摇杆 + 0.96 寸 OLED + 蜂鸣器 + MCP73831 锂电充电。摇杆和电池检测都在 ADC1 引脚上，原因同上。</p>
+<p><img loading="lazy" alt="遥控器 PCB" src="../img/remote_pcb_front.jpg" /></p>
+<h2>4. 一次严格评审：第一版会把电池线烧断</h2>
+<p>第一版画完、DRC 全过，看起来没问题。后来按“数据手册逐脚核对、按电流核对线宽、按工艺核对孔径”的标准从头评审了一遍，结果：</p>
+<blockquote>
+<p><strong>所有电源线实际都只有 0.2mm 宽。</strong> 脚本里写了“电源线加粗”，但传给自动布线器的规则因为格式问题没生效，DRC 也不会报这种错。</p>
+</blockquote>
+<p>0.2mm、1oz 铜只能长期过约 0.6A，而四个电机满油门总电流 6~8A。电池线会像保险丝一样烧断，甚至起火。</p>
+<p><strong>教训：DRC 通过 ≠ 设计正确。</strong> DRC 只检查“有没有违反你给它的规则”，规则本身错了它不会知道。改法除了修好规则，还加了一项“逐网络核对实际线宽”的检查，以后规则不生效会直接报出来。</p>
+<p>rev1.1 改完以后：</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>线宽</th>
+<th>能过的电流</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>电池主线</td>
+<td>1.5~2.0mm，换层处并联 13 个过孔</td>
+<td>约 4~5.5A</td>
+</tr>
+<tr>
+<td>电机线</td>
+<td>1.0mm</td>
+<td>约 2.5~3A</td>
+</tr>
+<tr>
+<td>3.3V / GND / USB</td>
+<td>0.25~0.5mm</td>
+<td>够用</td>
+</tr>
+</tbody>
+</table>
+<p>同一次评审里还改了 9 个中等问题，挑几个有代表性的：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>为什么是问题</th>
+<th>改法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>板子 60×60mm</td>
+<td>装在 100mm 轴距机架上会顶到电机座、挡下洗气流</td>
+<td>缩到 50×50mm</td>
+</tr>
+<tr>
+<td>电机用 1.25mm 插座</td>
+<td>额定约 1A，空心杯启动时 2~3A</td>
+<td>改成板边焊盘直接焊线（真正的小四轴飞控都这么做，还更轻）</td>
+</tr>
+<tr>
+<td>续流管 B5819W 只有 1A</td>
+<td>电机电流比它大</td>
+<td>换成 3A 的 SS34</td>
+</tr>
+<tr>
+<td>散热焊盘过孔 0.2mm</td>
+<td>嘉立创双层板最小钻孔 0.3mm，会被拒单或加钱</td>
+<td>全部改 0.3mm</td>
+</tr>
+<tr>
+<td>没有测试点</td>
+<td>第一次上电不知道量哪里</td>
+<td>背面加 VBAT / VSYS / 3V3 / GND 四个测试点</td>
+</tr>
+<tr>
+<td>国产电池正负线序不统一</td>
+<td>插反直接烧</td>
+<td>插座旁加“+”丝印，上电清单第一步用万用表确认极性</td>
+</tr>
+</tbody>
+</table>
+<h2>5. 新板子第一次上电：一步都别跳</h2>
+<p>新板子通电前后的检查顺序，每一步都在排除一种“通电就冒烟”的可能：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>做什么</th>
+<th>正常结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>放大镜看芯片方向、二极管方向、有没有连锡</td>
+<td>和 PCB 预览图一致</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>不通电</strong>，万用表蜂鸣档量各测试点对地</td>
+<td>都不响（电容充电时“嘀”一下又停是正常的）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>量电池插头极性</td>
+<td>正极对准板上“+”</td>
+</tr>
+<tr>
+<td>4</td>
+<td>只插 USB，看电流</td>
+<td>&lt; 100mA，绿灯亮</td>
+</tr>
+<tr>
+<td>5</td>
+<td>量 VSYS、3V3</td>
+<td>约 4.7V、3.3V</td>
+</tr>
+<tr>
+<td>6~7</td>
+<td>烧固件，测 IMU</td>
+<td>找得到 MPU6050，转板子角度跟着变</td>
+</tr>
+<tr>
+<td>8</td>
+<td>拔 USB 插电池，量三个测试点</td>
+<td>3V3 = 3.3V</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>不装桨</strong>，<code>motor 1 20</code> 逐个测电机</td>
+<td>位置、转向和丝印一致</td>
+</tr>
+<tr>
+<td>10</td>
+<td>转 10 秒后摸 MOS、二极管、稳压芯片</td>
+<td>温热可以，烫手不行</td>
+</tr>
+</tbody>
+</table>
+<h2>6. 嘉立创下单</h2>
+<p>上传 <code>production/drone_fc_gerber.zip</code>，板厚 1.0 或 1.2mm（更轻）。想让工厂贴片就勾选 SMT，上传 <code>BOM.csv</code> 和 <code>CPL.csv</code>，逐个确认元件匹配。MPU6050 是 QFN 封装，手焊很难，建议让工厂贴。</p>
+<p>说实话：第一版 PCB 有小问题很正常，这也是学习的一部分。</p><nav class="pn"><a href="04-circuit.html">← 04 · 电路：MOS 管、续流二极管、PWM 频率和电源轨</a><a href="06-firmware-sim3d.html" style="text-align:right">06 · 固件导读和 3D 模拟器：把真固件编译进浏览器 →</a></nav>
+</main></body></html>

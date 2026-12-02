@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10 · 电赛：控制类真题的规律，和该练什么 · 从零做一架四轴</title>
+<meta name="description" content="做飞机不只是好玩。全国大学生电子设计竞赛（电赛）的控制类题目里，飞行器题每年都出。这一篇把 2017–2025 年的控制类真题拆开看规律，再落到“该练什么”。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>10 · 电赛：控制类真题的规律，和该练什么</h1>
+<blockquote>
+<p>做飞机不只是好玩。全国大学生电子设计竞赛（电赛）的控制类题目里，飞行器题每年都出。这一篇把 2017–2025 年的控制类真题拆开看规律，再落到“该练什么”。</p>
+</blockquote>
+<p>完整版（逐题拆解、PID 调参台、训练路线）：<a href="../lab/nuedc-route/">电赛控制类训练路线</a></p>
+<h2>1. 一张表看规律</h2>
+<table>
+<thead>
+<tr>
+<th>年份</th>
+<th>赛事</th>
+<th>飞行器</th>
+<th>小车</th>
+<th>云台 / 瞄准</th>
+<th>平衡 / 悬浮</th>
+<th>视觉测量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2017</td>
+<td>国赛</td>
+<td>四旋翼探测跟踪</td>
+<td></td>
+<td></td>
+<td>滚球控制</td>
+<td></td>
+</tr>
+<tr>
+<td>2018</td>
+<td>省赛</td>
+<td>灭火飞行器</td>
+<td>无线充电小车</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2019</td>
+<td>国赛</td>
+<td>巡线机器人</td>
+<td></td>
+<td>电磁曲射炮</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2020</td>
+<td>省赛</td>
+<td>绕障飞行器</td>
+<td>坡道行驶小车</td>
+<td></td>
+<td></td>
+<td>非接触尺寸测量</td>
+</tr>
+<tr>
+<td>2021</td>
+<td>国赛</td>
+<td>植保飞行器</td>
+<td>智能送药小车</td>
+<td></td>
+<td></td>
+<td>摄像测量</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>省赛</td>
+<td>送货无人机</td>
+<td>小车跟随行驶</td>
+<td>声源定位跟踪</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2023</td>
+<td>国赛</td>
+<td>空地协同消防</td>
+<td>消防车</td>
+<td>运动目标追踪</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2024</td>
+<td>省赛</td>
+<td>货架盘点无人机</td>
+<td>自动行驶小车（MSPM0）</td>
+<td>三子棋装置</td>
+<td>磁悬浮</td>
+<td></td>
+</tr>
+<tr>
+<td>2025</td>
+<td>国赛</td>
+<td>野生动物巡查</td>
+<td>瞄准小车（MSPM0）</td>
+<td>自行瞄准</td>
+<td></td>
+<td>单目视觉测量</td>
+</tr>
+</tbody>
+</table>
+<h2>2. 五条规律</h2>
+<ol>
+<li><strong>飞行器题每年都出</strong>，9 年 9 道。国赛分值结构很稳定：基本 50 + 发挥 50 + 报告 20。</li>
+<li><strong>飞行器题在“长大”</strong>：2017 只要跟一辆车；2021 变成方格地图全覆盖；2023 加了地面车协同；2024 加了地面站；2025 地面站要能输入禁飞区、规划航线，还要识别 5 种动物。下一届很可能是“<strong>地面站 + 航线规划 + AI 识别 + 协同 / 投放</strong>”的组合。</li>
+<li><strong>固定约束几乎不变</strong>：轴距 ≤ 45cm、桨叶全防护、激光笔垂直向下指示航迹、一键起飞后不得干预、测试中途不换电池、光照不保证。这些可以<strong>赛前就把硬件做定型</strong>。</li>
+<li><strong>小车题向 TI MSPM0 靠拢</strong>：2024、2025 都写死“必须由 MSPM0 控制”。</li>
+<li><strong>视觉从“可选”变“必选”</strong>：从颜色阈值，到数字识别，到矩形检测，再到能跑 YOLO 的 MaixCam、K230。</li>
+</ol>
+<h2>3. 所有控制题共用的八样底层功夫</h2>
+<table>
+<thead>
+<tr>
+<th>专题</th>
+<th>一句话</th>
+<th>和本项目的关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PID 与串级</td>
+<td>所有题的核心</td>
+<td>第 2、3 篇</td>
+</tr>
+<tr>
+<td>视觉</td>
+<td>色块、线、AprilTag、YOLO</td>
+<td>视觉课</td>
+</tr>
+<tr>
+<td><strong>室内定位</strong></td>
+<td>飞行器题的分水岭（没有 GPS）</td>
+<td>E1 Mini 加光流 + TOF 练手</td>
+</tr>
+<tr>
+<td>通信与地面站</td>
+<td>帧格式 + 状态机解析</td>
+<td>第 6 篇的 ESP-NOW 协议</td>
+</tr>
+<tr>
+<td>电源与抗干扰</td>
+<td>舵机单独供电、星形接地、电压补偿</td>
+<td>第 4 篇、仿真实验 6</td>
+</tr>
+<tr>
+<td>结构与机械</td>
+<td>3D 打印、可调激光笔、投放机构</td>
+<td></td>
+</tr>
+<tr>
+<td>状态机</td>
+<td>主程序就是状态机，现场改流程只改跳转表</td>
+<td>飞控本身的状态机</td>
+</tr>
+<tr>
+<td>设计报告</td>
+<td>20 分，别丢</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3>室内定位为什么是分水岭</h3>
+<p>电赛场地在室内，没有 GPS。飞机要按航线飞、悬停不漂，就得自己知道“我在哪”：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>精度</th>
+<th>优缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>光流 + TOF</td>
+<td>短时间好，长距离会漂</td>
+<td>最便宜最轻；纯色地面会失效</td>
+</tr>
+<tr>
+<td>激光雷达 SLAM</td>
+<td>厘米级、不漂</td>
+<td>近年获奖队主流；要机载电脑</td>
+</tr>
+<tr>
+<td>UWB</td>
+<td>约 10cm</td>
+<td>不受光照；基站位置要看规则</td>
+</tr>
+<tr>
+<td>视觉地标</td>
+<td>看到时很准</td>
+<td>题目通常不许加标识，只能用题目给的线</td>
+</tr>
+</tbody>
+</table>
+<p>实用组合：光流 + TOF 做基础，<strong>用题目给的黑色标志线做绝对位置修正</strong>。</p>
+<h3>通信：接收端用状态机逐字节解析</h3>
+<pre><code class="language-c">enum { WAIT_H1, WAIT_H2, GET_CMD, GET_LEN, GET_DATA, GET_SUM } st = WAIT_H1;
+void on_byte(uint8_t c) {
+    switch (st) {
+    case WAIT_H1: if (c == 0xAA) st = WAIT_H2; break;
+    case WAIT_H2: st = (c == 0x55) ? GET_CMD : WAIT_H1; break;
+    case GET_CMD: cmd = c; sum = c; st = GET_LEN; break;
+    case GET_LEN: len = c; sum += c; idx = 0;
+                  st = (len == 0) ? GET_SUM : (len &lt;= 32 ? GET_DATA : WAIT_H1); break;
+    case GET_DATA: buf[idx++] = c; sum += c; if (idx &gt;= len) st = GET_SUM; break;
+    case GET_SUM: if (c == sum) handle_frame(cmd, buf, len); st = WAIT_H1; break;
+    }
+}
+</code></pre>
+<p>为什么不用“收够 N 个字节就处理”？因为只要丢一个字节，后面所有帧都会错位，永远对不齐。状态机每次都从帧头重新同步。</p>
+<h3>任务就是状态机</h3>
+<pre><code class="language-c">switch (s) {
+case S_IDLE:    if (key_pressed()) s = S_TAKEOFF; break;
+case S_TAKEOFF: set_height(120); if (height_ok()) s = S_GOTO; break;
+case S_GOTO:    goto_xy(wp[i]); if (target_found()) s = S_SEARCH;
+                else if (arrived() &amp;&amp; ++i &gt;= n) s = S_RETURN; break;
+case S_SEARCH:  align_to_target(); if (aligned_for(1000)) s = S_DROP; break;
+case S_DROP:    servo_release(); if (timer_ms() &gt; 500) s = S_GOTO; break;
+case S_RETURN:  goto_xy(home); if (arrived()) s = S_LAND; break;
+case S_LAND:    set_height(0); if (on_ground()) s = S_DONE; break;
+}
+</code></pre>
+<p>控制环放在固定周期里跑（飞控 500–1000Hz，小车 100–200Hz，视觉 30–60Hz），状态机和显示放在主循环，不要阻塞。</p>
+<h2>4. 比赛用不用自写飞控？</h2>
+<p>不用。电赛只给 4 天，飞控稳定是一切的前提。自写飞控适合学习、写进报告做亮点；比赛用成熟飞控，把时间花在任务上。在自己的飞机上练会的定高、定点、状态机，换到成熟飞控上思路完全一样。</p>
+<h2>5. 训练路线（概要）</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>目标</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 先飞起来</td>
+<td>E1 Mini 首飞；跑通 8 个仿真实验</td>
+<td>稳定飞 1 分钟；能讲清 PID 每一项</td>
+</tr>
+<tr>
+<td>1 控制基本功</td>
+<td>MSPM0 上手；电机速度环、位置环；循迹小车；E1 Mini 加定高</td>
+<td>定高波动 &lt; ±5cm</td>
+</tr>
+<tr>
+<td>2 视觉 + 组队</td>
+<td>视觉基本操作；YOLO 部署；复刻一道云台题</td>
+<td>YOLO 单帧 &lt; 100ms</td>
+</tr>
+<tr>
+<td>3 电赛级飞行器</td>
+<td>定点悬停；goto 和航线；地面站</td>
+<td>2m goto 误差 &lt; 10cm</td>
+</tr>
+<tr>
+<td>4 全真模拟</td>
+<td>按 4 天 3 夜节奏打 3–4 道题</td>
+<td>基本要求拿满</td>
+</tr>
+<tr>
+<td>5 定型冲刺</td>
+<td>模块库定型、备件齐全</td>
+<td>任何模块坏了 30 分钟内能换好</td>
+</tr>
+</tbody>
+</table>
+<p>下一篇介绍为这条路线做的四门交互课和一个赛题仿真。</p><nav class="pn"><a href="09-safety.html">← 09 · 首飞之前：安全、法规和首飞清单</a><a href="11-labs.html" style="text-align:right">11 · 四门交互课和一个赛题仿真：在浏览器里练 →</a></nav>
+</main></body></html>

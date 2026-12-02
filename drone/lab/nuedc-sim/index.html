@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电赛模拟赛题仿真</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 比赛现场的地面站，冷静、实时、能动手改
+   IDEA: 屏幕是 4×3 米的仓库场地，飞机在上面自己跑赛题；右边是地面站和任务机的“串口屏”
+   PICTURE: 3D 场地（方格、禁飞区、AprilTag 包裹、激光光斑）+ 左下角机载下视相机画面
+   COLOUR/TYPE: 和飞行模拟器同一套：夜里的阻焊绿 #0b1612 + 铜 #d08a3c + 丝印白；Noto Sans SC，数字等宽
+   LAYOUT: 画面占满；顶部状态条，左下相机，右侧面板（手机为底部抽屉） */
+:root{color-scheme:dark;--bg:#0b1612;--panel:rgba(11,22,18,.9);--ink:#e6efe9;--mute:#9fb3a8;--cu:#d08a3c;--line:#24372e;--ok:#5fd39a;--warn:#f0b44c;--bad:#ff6b5e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans SC",system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}#view canvas{display:block;width:100%;height:100%}
+.num{font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:#163329;border:1px solid #2f5a4a;border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--cu)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+button.on,button.go{background:var(--cu);color:#1b1208;border-color:var(--cu);font-weight:600}
+button.stop{border-color:var(--bad);color:#ffd2cc}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=number]{background:#06100c;border:1px solid #2f5a4a;border-radius:8px;padding:6px 8px;min-height:40px;font-size:16px}
+#top{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;background:linear-gradient(#0b1612ee,#0b161200);pointer-events:none;z-index:5}
+#top h1{font-size:16px;margin:0;font-weight:800}
+.chip{padding:3px 10px;border-radius:999px;background:#163329;border:1px solid #2f5a4a;font-size:13px;white-space:nowrap}
+.chip.ok{background:#1f5a3f;border-color:var(--ok)}.chip.bad{background:#5a1a16;border-color:var(--bad)}.chip.run{background:#5a3a12;border-color:var(--cu)}
+#pip{position:fixed;left:12px;top:52px;width:264px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;z-index:4;font-size:12.5px}
+#pip .cam{position:relative;width:100%;aspect-ratio:4/3;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #2f5a4a}
+#pip .cam span{position:absolute;left:6px;top:4px;color:#bfe8cf;text-shadow:0 0 3px #000}
+#pip .kv{display:grid;grid-template-columns:auto auto;gap:0 10px;margin-top:6px;color:var(--mute)}
+#pip .kv b{font-weight:400;color:var(--ink);text-align:right}
+#cam{position:fixed;right:384px;top:44px;display:flex;gap:4px;z-index:5}
+#cam button{min-height:34px;padding:2px 10px;font-size:13px;background:var(--panel)}#cam button.on{background:var(--cu);color:#1b1208}
+#speed{position:fixed;right:384px;top:82px;display:flex;gap:4px;z-index:5}
+#speed button{min-height:34px;padding:2px 10px;font-size:13px;background:var(--panel)}#speed button.on{background:var(--cu);color:#1b1208}
+#panel{position:fixed;top:44px;right:12px;bottom:12px;width:360px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;z-index:6;backdrop-filter:blur(6px)}
+#tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:36px;padding:4px 10px;font-size:14px}
+.pane{display:none;padding:12px 14px;overflow-y:auto;flex:1}.pane.show{display:block}
+.pane h3{font-size:15px;margin:16px 0 6px;color:var(--cu)}.pane h3:first-child{margin-top:0}
+.pane p,.pane li{color:var(--mute);font-size:13.5px;margin:4px 0}.pane ul{padding-left:1.2em;margin:4px 0}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.note{font-size:12.5px;color:var(--mute);border-left:2px solid var(--cu);padding-left:8px;margin:8px 0}
+.sl{display:grid;grid-template-columns:6.4em minmax(0,1fr) 4.6em;gap:8px;align-items:center;margin:4px 0;font-size:14px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cu);height:28px}
+label.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0;min-height:32px}label.ck input{width:18px;height:18px;accent-color:var(--cu)}
+textarea{width:100%;background:#06100c;border:1px solid var(--line);border-radius:8px;padding:8px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d9f2e3;resize:vertical;tab-size:2;white-space:pre}
+#progEd{height:210px}#ctlEd{height:380px}
+.err{color:var(--bad);font-size:13px;white-space:pre-wrap;margin:4px 0}
+.log{background:#06100c;border:1px solid var(--line);border-radius:8px;height:200px;overflow-y:auto;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px;white-space:pre-wrap;color:#bfe8cf}
+#map{width:100%;aspect-ratio:400/330;display:block;background:#06100c;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:400}
+td.r{text-align:right;white-space:nowrap}.pass{color:var(--ok)}.fail{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+#toast{position:fixed;left:50%;top:90px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:9;pointer-events:none}
+#toast div{background:#1b1208ee;border:1px solid var(--cu);color:#ffe2bf;padding:6px 14px;border-radius:10px;font-size:14px;max-width:88vw;text-align:center;animation:fade 4.5s forwards}
+@keyframes fade{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#toast div{animation:none}}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b1612;z-index:20;text-align:center;padding:20px}#boot p{color:var(--mute)}
+#panelBtn{display:none}
+details summary{cursor:pointer;color:var(--ink);font-size:14px;margin:6px 0}
+code{background:#1a2d25;border-radius:4px;padding:0 4px;font-size:12.5px}
+@media (max-width:900px){
+  #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:64vh;border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .25s}
+  #panel.open{transform:none}
+  #panelBtn{display:block;position:fixed;top:44px;right:10px;z-index:8;min-height:38px}
+  #cam{right:auto;left:10px;top:auto;bottom:12px}#speed{right:auto;left:10px;top:auto;bottom:52px}
+  #pip{left:auto;right:10px;top:auto;bottom:12px;width:190px}#pip .kv{display:none}
+}
+@media (max-width:600px){#top h1{display:none}#top{padding-right:80px}.chip{font-size:12px;padding:2px 8px}#pip{width:150px;top:88px;bottom:auto}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="top">
+  <h1>电赛模拟赛题 · 仓储巡检与包裹投递</h1>
+  <span class="chip" id="cState">飞控 —</span>
+  <span class="chip" id="cStep">待命</span>
+  <span class="chip num" id="cTime">0.0 s</span>
+  <span class="chip num" id="cAlt">高度 —</span>
+  <span class="chip num" id="cBat">电池 —</span>
+  <span class="chip" id="cLed">任务灯</span>
+</div>
+
+<div id="pip">
+  <div class="cam" id="pipCam"><span>下视相机（MaixCam）</span></div>
+  <div class="kv num">
+    <span>光流估计误差</span><b id="kErr">—</b>
+    <span>估计 / 真实位置</span><b id="kPos">—</b>
+    <span>看到</span><b id="kSeen">—</b>
+  </div>
+</div>
+<div id="cam"><button data-cam="field" class="on">全场</button><button data-cam="chase">跟随</button><button data-cam="top">俯视</button></div>
+<div id="speed"><button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button id="pause">暂停</button></div>
+<button id="panelBtn">面板</button>
+
+<aside id="panel">
+  <div id="tabs">
+    <button data-p="pRun" class="on">比赛</button><button data-p="pGs">地面站</button><button data-p="pCode">代码</button><button data-p="pPar">参数</button><button data-p="pScore">成绩</button>
+  </div>
+
+  <section class="pane show" id="pRun">
+    <h3>开始</h3>
+    <div class="btns">
+      <button class="go" id="goBasic">基本要求：一键起飞</button>
+      <button class="stop" id="goStop">停止 · 原地降落</button>
+    </div>
+    <div class="btns">
+      <span>发挥 (1)(2) 投放包裹</span>
+      <select id="dropId" aria-label="包裹编号"></select>
+      <button id="goDrop">起飞投放</button>
+    </div>
+    <div class="btns">
+      <span>发挥 (3) 动作</span>
+      <select id="actSel" aria-label="动作"><option value="circle">绕 A4B3 画圆</option><option value="square">飞正方形</option><option value="visit">按序访问 3 格</option></select>
+      <button id="goAct">起飞</button>
+    </div>
+    <div class="btns"><button id="goCustom">按“代码”页的指令表起飞</button></div>
+    <p class="note">每次起飞前飞机自动放回红色起降区、换满电池。基本要求巡查找到的包裹会存在地面站里，发挥 (1) 直接用；没巡查过也能投，飞机会边巡查边找。</p>
+
+    <h3>场地</h3>
+    <div class="btns">
+      <button id="newField">重新抽签</button>
+      <span class="num">场地号 <input type="number" id="seed" min="1" max="99999" style="width:6.5em"></span>
+    </div>
+    <p>每个场地号对应一组禁飞区和 3 个包裹的位置，同一个号可以反复练。也可以在“地面站”页点方格手动设禁飞区。</p>
+
+    <h3>赛题（2027 模拟 · X 题，本项目自己出的模拟题）</h3>
+    <p>400×300cm 场地，8×6 个 50cm 方格（A1–A8 横向，B1–B6 纵向）。无人机从红色起降区一键起飞，在 100±10cm 高度巡查，激光扫过每个非禁飞格，找到 3 个 AprilTag 包裹，把“方格代码 + 编号”发给地面站，返航降落偏差 ≤10cm，全程 ≤240s。发挥：飞往指定包裹降到 50cm 悬停 3s 投放（落点 ≤15cm），把坐标发给地面小车（≤40s 停到 30cm 内），现场抽动作编程。</p>
+    <details><summary>这里模拟了什么、没模拟什么</summary>
+      <ul>
+        <li><b>飞控</b>：项目里 firmware/drone_fc 的 C++ 源码原样编译成 WebAssembly，只做姿态自稳，和飞行模拟器同一份。机型琛光 E1 Mini，参数是估算值。</li>
+        <li><b>任务机</b>（ESP32）：读光流 + TOF + 下视相机，跑状态机和位置环，把期望角度和油门按遥控器包格式发给飞控。这一层就是“代码”页你能改的。</li>
+        <li><b>光流</b>：速度有噪声、慢慢漂的零偏、约 1% 比例误差，积分出来的位置会越飞越偏；飞到上边、右边黑色标志线附近会被修正。</li>
+        <li><b>相机</b>：62°×48° 视场，15 帧/秒，倾斜时画面跟着歪；码要整个在画面里才认得出，偶尔读错编号（连续 3 帧确认能挡掉）。识别本身没有做图像处理，是按几何关系判断“看得见”。</li>
+        <li><b>小车</b>：只是运动学模型（编码器比例误差 + 陀螺零偏），不是 MSPM0 程序。</li>
+        <li>没模拟：地面效应、真实光照、光流在纯色地面失效、激光笔装歪。</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="pane" id="pGs">
+    <h3>地面站屏幕</h3>
+    <canvas id="map"></canvas>
+    <div class="legend"><span><i style="background:#6b7570"></i>禁飞</span><span><i style="background:#2e6b4c"></i>激光扫过</span><span><i style="background:#d08a3c"></i>航线 / 飞机估计位置</span><span><i style="border:2px solid #fff"></i>真实位置</span><span><i style="background:#f3f1e8"></i>已上报包裹</span><span><i style="border:1px dashed #9fb3a8"></i>包裹真实位置</span></div>
+    <div class="btns"><button id="planBtn">规划航线</button><button id="setNf">手动设禁飞区</button><label class="ck"><input type="checkbox" id="showTruth" checked>显示真值</label></div>
+    <p id="nfHint" class="note" hidden>在地图上点两个相邻方格。</p>
+    <h3>收到的包裹</h3>
+    <table><thead><tr><th>编号</th><th>方格</th><th>坐标 cm</th><th class="r">时间</th></tr></thead><tbody id="gsList"><tr><td colspan="4">还没有。跑一次基本要求。</td></tr></tbody></table>
+    <div class="btns"><button id="clearFound">清空记录</button></div>
+  </section>
+
+  <section class="pane" id="pCode">
+    <h3>指令表</h3>
+    <div class="btns"><select id="progSel" aria-label="预设"></select><button id="progLoad">载入预设</button></div>
+    <textarea id="progEd" spellcheck="false" aria-label="指令表"></textarea>
+    <div class="err" id="progErr"></div>
+    <details><summary>可用指令</summary><ul id="cmdList"></ul></details>
+    <h3>位置控制器 control()</h3>
+    <textarea id="ctlEd" spellcheck="false" aria-label="控制器代码"></textarea>
+    <div class="btns"><button class="go" id="ctlApply">应用</button><button id="ctlReset">恢复默认</button></div>
+    <div class="err" id="ctlErr"></div>
+    <p class="note">改完点“应用”，下一帧就生效（飞着也能换）。运行出错会自动换回默认控制器。可以试试：①删掉 <code>t.ax</code> 向心加速度前馈，再跑“绕 A4B3 画圆”，轨迹误差会从约 3cm 变成十几 cm；②把速度环 I 拉到 0、阵风开到 60%，看巡查时会不会被吹出格；③位置环 P 拉到 3，看到点时来回晃。</p>
+    <h3>任务机串口</h3>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="pane" id="pPar">
+    <h3>位置控制（传给 control() 的 p）</h3>
+    <div id="parA"></div>
+    <h3>高度控制</h3>
+    <div id="parB"></div>
+    <h3>传感器和环境</h3>
+    <div id="parC"></div>
+    <label class="ck"><input type="checkbox" id="lineFix" checked>用黑色标志线修正光流漂移</label>
+    <label class="ck"><input type="checkbox" id="padAlign" checked>降落时用相机对准起降区</label>
+    <label class="ck"><input type="checkbox" id="realVision" checked>下视相机用真识别：把左上角的相机画面渲染出来，跑 AprilTag（tag36h11）、红色色块、黑线拟合（和视觉课同一份算法）；关掉则只按几何判断“看不看得见”</label>
+    <div class="btns"><button id="parReset">全部恢复默认</button></div>
+    <p class="note">试试：光流漂移拉到 1.0、关掉标志线修正，再跑基本要求，看地面站上估计位置和真实位置怎么分开、方格代码怎么报错。</p>
+  </section>
+
+  <section class="pane" id="pScore">
+    <h3>自测成绩单</h3>
+    <table><thead><tr><th>项目</th><th>指标</th><th class="r">结果</th></tr></thead><tbody id="score"><tr><td colspan="3">跑一次就有。</td></tr></tbody></table>
+    <p class="note">按题目评分表里能量化的指标自动判断，每项保留最近一次的结果。不是正式评分：报告、现场规范、地面站硬件这些这里测不了。</p>
+    <div class="btns"><button id="scoreClear">清空</button></div>
+  </section>
+</aside>
+
+<div id="toast"></div>
+<div id="boot"><div><h2>正在布置场地、给虚拟 ESP32 上电…</h2><p id="bootMsg">加载飞控固件（WebAssembly）和 3D 场景</p></div></div>
+
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="mission.js"></script>
+<script src="vision.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>04 · 电路：MOS 管、续流二极管、PWM 频率和电源轨 · 从零做一架四轴</title>
+<meta name="description" content="小四轴的电路很简单，但每个元件都有它存在的理由。这一篇用 ngspice 电路仿真把“为什么”画出来。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>04 · 电路：MOS 管、续流二极管、PWM 频率和电源轨</h1>
+<blockquote>
+<p>小四轴的电路很简单，但每个元件都有它存在的理由。这一篇用 ngspice 电路仿真把“为什么”画出来。</p>
+</blockquote>
+<h2>1. 为什么不能用 ESP32 引脚直接驱动电机</h2>
+<p>ESP32 一个引脚最多输出几十毫安，一个 8520 电机满油门要 1~2 安，差了两个数量级。所以中间要一个“电控水龙头”：<strong>N 沟道 MOS 管</strong>。ESP32 用 3.3V 控制它的栅极（G），漏极和源极（D-S）之间就能过大电流。</p>
+<p>单路驱动电路：</p>
+<pre><code>电池+ ──┬───── 电机 ─────┐
+        │                 │
+        └──|&lt;── 二极管 ───┤ (阴极接电池+)
+                          D
+ESP32 GPIO ── 47Ω ──── G   AO3400A
+                    │     S
+                   10k    │
+                    │     │
+GND ────────────────┴─────┘
+</code></pre>
+<p>每个元件的作用：</p>
+<table>
+<thead>
+<tr>
+<th>元件</th>
+<th>作用</th>
+<th>少了会怎样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AO3400A</td>
+<td>“逻辑电平”MOS，3.3V 栅压就能完全打开</td>
+<td>用普通 MOS（要 10V 栅压）只能半开，管子发烫</td>
+</tr>
+<tr>
+<td>47Ω 栅极电阻</td>
+<td>限制栅极充放电电流，减少振铃</td>
+<td>开关尖峰和干扰变大</td>
+</tr>
+<tr>
+<td>10k 下拉</td>
+<td>ESP32 还没启动、引脚悬空时，把栅极拉到地</td>
+<td><strong>上电瞬间电机乱转</strong>（复刻板最常见的故障之一就是这个电阻虚焊）</td>
+</tr>
+<tr>
+<td>续流二极管</td>
+<td>给电机线圈的电流一条退路</td>
+<td>MOS 管被高压击穿（见下）</td>
+</tr>
+</tbody>
+</table>
+<h2>2. 续流二极管为什么必须焊</h2>
+<p>电机是一个线圈。线圈的脾气是“电流不能突变”：MOS 管一关断，线圈里的电流没路可走，就会把漏极电压往上顶，一直顶到有路为止。</p>
+<p><img loading="lazy" alt="电路仿真 1：有无续流二极管" src="../img/spice1_motor_driver.jpg" /></p>
+<ul>
+<li><strong>有二极管</strong>：电流从二极管绕回电池，漏极被钳在 电池 + 0.4V ≈ <strong>4.2V</strong>。</li>
+<li><strong>没二极管</strong>：电压一直冲到 MOS 管自己雪崩击穿（<strong>30V</strong>）。每次关断约 25µJ，一秒 19500 次 ≈ <strong>0.5W</strong> 全烧在一颗 SOT-23 小管子里，发烫、损坏；尖峰还会通过地线干扰 ESP32 和 IMU。</li>
+</ul>
+<p>所以焊板子时 4 个二极管一个都不能漏，方向别反（有白线的一端是阴极，接电池正）。方向焊反更糟：MOS 一导通就经二极管把电池短路。</p>
+<h2>3. PWM 频率为什么是 19.5kHz</h2>
+<p>PWM 就是每秒开关很多次，用“开着的时间比例”调节电机的平均电压。频率选多少？</p>
+<p><img loading="lazy" alt="电路仿真 2：PWM 频率" src="../img/spice2_pwm_freq.jpg" /></p>
+<p>同样 50% 油门：1kHz 时电机电流在 0 和 2.1A 之间来回跳；19.5kHz 时电流来不及掉到 0 就又被打开，纹波小了约 40%。</p>
+<p>纹波小 → 电机铜损小、发热少，而且频率高于人耳范围，<strong>啸叫声消失</strong>。再高（32kHz）更平滑，但 MOS 管开关次数多了，开关损耗会增加。19.5kHz 是取舍的结果。</p>
+<h2>4. 猛推油门，飞控会不会重启</h2>
+<p>这是小四轴最常见、也最让新手摸不着头脑的故障：一推油门，飞机直接掉下来。</p>
+<p>原因是电池有<strong>内阻</strong>。电机电流从 1A 突然升到 7A，电池端电压就会塌下去一截；如果塌到 3.3V 稳压芯片撑不住、ESP32 低于约 2.7V，ESP32 就欠压复位了。</p>
+<p><img loading="lazy" alt="电路仿真 3：电源轨跌落" src="../img/spice3_power_rail.jpg" /></p>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>电池最低</th>
+<th>3.3V 最低</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>满电新电池（4.10V，60mΩ）</td>
+<td>3.66V</td>
+<td>3.30V</td>
+<td>稳</td>
+</tr>
+<tr>
+<td>快没电（3.55V，60mΩ）</td>
+<td>3.11V</td>
+<td>2.96V</td>
+<td>稳压芯片已经撑不住，但 ESP32 还能跑</td>
+</tr>
+<tr>
+<td>快没电 + 老电池（3.55V，300mΩ）</td>
+<td>1.34V</td>
+<td>1.20V</td>
+<td><strong>ESP32 欠压复位，飞机掉下来</strong></td>
+</tr>
+</tbody>
+</table>
+<p>几个结论：</p>
+<ul>
+<li><strong>电池内阻比剩余电压更要命。</strong> 这就是为什么一直强调电池要 25C 以上、鼓包和用了很久的电池别再用。</li>
+<li>固件里低电压报警（3.4V）和强制限油门（3.2V）就是为了不走到第三行那一步。</li>
+<li>稳压芯片要用<strong>低压差</strong>的（ME6211、AP2112K），不要用 AMS1117（压差 1V 以上，电池一掉压 ESP32 就重启）。</li>
+<li>电源入口加大电容（220~470µF），在电流突变的那几毫秒里顶一下。</li>
+</ul>
+<h2>5. 遥控器充电为什么比预期慢</h2>
+<p>遥控器板上用 MCP73831 给锂电充电，设定 500mA。理想情况 63 分钟充满，但 USB 5V 降到电池 3.5V，压差 1.5V × 0.5A = 0.75W 全在一颗 SOT-23-5 小芯片里发热，芯片会热到触发自我保护、自动降电流，实际约 91 分钟。</p>
+<p><img loading="lazy" alt="电路仿真 4：充电曲线" src="../img/spice4_charger.jpg" /></p>
+<p>充得慢不是坏了。想快一点，就在芯片下面多铺铜、多打过孔散热。</p>
+<h2>6. 仿真不了的东西</h2>
+<p>虚焊、冷焊、走线之间的串扰、地线回流、机架振动、电池真实老化程度、电机个体差异。这些只能靠万用表、示波器、拆桨上电、逐步试飞（第 8 篇）。</p>
+<h2>接线图</h2>
+<p><img loading="lazy" alt="300 元方案遥控器接线图" src="../img/300_remote_wiring.jpg" /></p><nav class="pn"><a href="03-simulation.html">← 03 · 先在电脑上飞：8 个仿真实验和调参方法</a><a href="05-pcb.html" style="text-align:right">05 · 画 PCB：从原理图到嘉立创，以及一次“差点烧板”的评审 →</a></nav>
+</main></body></html>

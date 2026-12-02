@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12 · 接下来：学习路线和升级路线 · 从零做一架四轴</title>
+<meta name="description" content="系列的最后一篇。总结一下怎么按顺序学，以及飞起来之后还能往哪走。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>12 · 接下来：学习路线和升级路线</h1>
+<blockquote>
+<p>系列的最后一篇。总结一下怎么按顺序学，以及飞起来之后还能往哪走。</p>
+</blockquote>
+<h2>按周的学习路线（每周 5~8 小时）</h2>
+<table>
+<thead>
+<tr>
+<th>周</th>
+<th>目标</th>
+<th>要做的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>环境 + 点灯</td>
+<td>装 VS Code + PlatformIO；跑一遍 <code>sim/experiments.py</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>读传感器</td>
+<td>接 MPU6050，用串口绘图器看曲线，晃一晃看哪个轴变</td>
+</tr>
+<tr>
+<td>3</td>
+<td>姿态解算</td>
+<td>读懂 <code>ahrs.h</code>，对比仿真实验 3；自己写一个最简单的互补滤波</td>
+</tr>
+<tr>
+<td>4</td>
+<td>电机</td>
+<td>焊 MOS 驱动，用 <code>motor</code> 命令让电机转</td>
+</tr>
+<tr>
+<td>5</td>
+<td>无线</td>
+<td>做遥控器，两块 ESP32 用 ESP-NOW 互发数据</td>
+</tr>
+<tr>
+<td>6</td>
+<td>组装 + 绑绳测试</td>
+<td>用细绳把飞机拴住测自稳</td>
+</tr>
+<tr>
+<td>7</td>
+<td>首飞 + 调参</td>
+<td>按第 3 篇的方法调 PID</td>
+</tr>
+<tr>
+<td>8</td>
+<td>画 PCB</td>
+<td>用 KiCad 打开飞控板，自己改一处，重新布线、打样</td>
+</tr>
+</tbody>
+</table>
+<h2>300 元飞机还能加什么</h2>
+<table>
+<thead>
+<tr>
+<th>升级</th>
+<th>需要什么</th>
+<th>难度</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手机网页调参</td>
+<td>只要写代码</td>
+<td>★★</td>
+<td>ESP32 开热点，手机改 PID、看曲线</td>
+</tr>
+<tr>
+<td>黑匣子</td>
+<td>只要写代码</td>
+<td>★★</td>
+<td>飞行数据存 Flash，飞完用 Python 画图，和仿真对比</td>
+</tr>
+<tr>
+<td>气压计定高</td>
+<td>BMP280 / SPL06</td>
+<td>★★★</td>
+<td>仿真实验 6 已经演示了效果</td>
+</tr>
+<tr>
+<td>激光测距定高</td>
+<td>VL53L1X</td>
+<td>★★★</td>
+<td>室内比气压计准得多</td>
+</tr>
+<tr>
+<td>光流定点</td>
+<td>PMW3901</td>
+<td>★★★★</td>
+<td>室内不漂，也是电赛室内定位的基础</td>
+</tr>
+<tr>
+<td>无刷化</td>
+<td>无刷电机 + 电调，输出改 DShot</td>
+<td>★★★★</td>
+<td>等于向 600 元方案靠拢</td>
+</tr>
+</tbody>
+</table>
+<h2>往 600 / 900 元方案走</h2>
+<ul>
+<li><strong>600 元</strong>：1S 无刷小四轴 + Betaflight + ELRS 遥控，学无刷电调、调参、FPV。</li>
+<li><strong>900 元</strong>：3 寸 4S + GPS，用 INAV 或 ArduPilot 做定点、返航、航线。</li>
+<li><strong>先在电脑上飞</strong>：ArduPilot SITL 在电脑上跑真实的 ArduPilot 固件，用 Python（pymavlink）写自动飞行脚本，不怕炸机；真机到手，脚本直接能用。</li>
+</ul>
+<p><img loading="lazy" alt="600 元方案接线" src="../img/600_wiring.jpg" /></p>
+<p><img loading="lazy" alt="900 元方案接线" src="../img/900_wiring.jpg" /></p>
+<h2>推荐资源</h2>
+<ul>
+<li>乐鑫 <strong>ESP-Drone</strong>：和本项目思路最接近的开源 ESP32 飞控；</li>
+<li><strong>Crazyflie</strong>：小型四轴飞控的“教科书”，ESP-Drone 就是从它移植的；</li>
+<li><strong>Betaflight / INAV / ArduPilot</strong> 官方 Wiki；</li>
+<li>《自动控制原理》的根轨迹、频域分析两章，学完回头看仿真实验 2、4，会有新的理解。</li>
+</ul>
+<h2>最后</h2>
+<p>这个项目里能写的、能画的、能仿真的都做了，但有三件事只能在真实世界里验证：真机能不能飞（取决于电机、重量和焊接）、PCB 打样回来的实物、以及价格。第一次大概率要调，第一版 PCB 大概率有小问题。这正是学习的部分。</p>
+<p>第一次看到自己写的代码让飞机稳稳悬停，那个感觉很值得。</p><nav class="pn"><a href="11-labs.html">← 11 · 四门交互课和一个赛题仿真：在浏览器里练</a><a href="../">回到目录 →</a></nav>
+</main></body></html>

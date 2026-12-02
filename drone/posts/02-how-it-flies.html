@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 · 四轴为什么能飞：混控、姿态解算和串级 PID · 从零做一架四轴</title>
+<meta name="description" content="这是整个系列最核心的一篇。读完你应该能说清楚：飞控每 2 毫秒在做什么，以及每一步为什么不能省。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="top"><div class="wrap"><a href="../"><b>从零做一架四轴</b></a><a href="../#posts">文章</a><a href="../#labs">互动实验室</a></div></header>
+<main class="wrap">
+<h1>02 · 四轴为什么能飞：混控、姿态解算和串级 PID</h1>
+<blockquote>
+<p>这是整个系列最核心的一篇。读完你应该能说清楚：飞控每 2 毫秒在做什么，以及每一步为什么不能省。</p>
+</blockquote>
+<h2>1. 四个电机怎么管住升降、横滚、俯仰、偏航</h2>
+<p>四轴只有 4 个电机，却要控制升降、横滚、俯仰、偏航。秘密在于<strong>桨的转向</strong>：对角两个顺时针（CW），另外两个逆时针（CCW）。每个桨转起来，除了向上的推力，还会给机身一个反方向的扭矩。两对桨反扭矩抵消，机身就不会自己原地转圈。</p>
+<p>有了这个前提，四种动作就是四种“加减法”：</p>
+<ul>
+<li><strong>升降</strong>：4 个电机一起加速 / 减速。</li>
+<li><strong>横滚</strong>（左右）：左边两个加速、右边两个减速，飞机向右歪，推力有一部分朝右，就往右飞。</li>
+<li><strong>俯仰</strong>（前后）：后面两个加速 → 低头 → 往前飞。</li>
+<li><strong>偏航</strong>（原地转）：顺时针的两个加速、逆时针的两个减速，反扭矩不平衡，机身就转。</li>
+</ul>
+<p>这四句话写成代码，就是固件里的“混控”：</p>
+<pre><code class="language-c">// 混控（X 型）  thr=油门 uR=横滚 uP=俯仰 uY=偏航
+float m[4] = {
+    thr - uR - uP - uY,  // M1 右后 CW
+    thr - uR + uP + uY,  // M2 右前 CCW
+    thr + uR - uP + uY,  // M3 左后 CCW
+    thr + uR + uP - uY,  // M4 左前 CW
+};
+</code></pre>
+<p>注意一个细节：如果某个电机算出来超过 100%，固件会把<strong>四个电机一起往下挪</strong>，而不是只把那一个截断。为什么？因为截断会破坏“差值”，而姿态靠的正是差值。宁可少一点总推力，也要保住姿态。</p>
+<h2>2. 飞控每 2 毫秒做的 7 件事</h2>
+<pre><code>1. 读 MPU6050          → 角速度、加速度
+2. Mahony 姿态解算      → 现在飞机歪了多少度
+3. 读遥控器             → 你想让它歪多少度、油门多大
+4. 角度环（外环 P）      → 想要的转动速度
+5. 角速度环（内环 PID）  → 每个轴要多大力矩
+6. 混控                 → 4 个电机各多少油门
+7. 安全检查             → 失控保护 / 炸机保护 / 低电压
+</code></pre>
+<p>下面一步一步讲为什么。</p>
+<h2>3. 姿态解算：两个都不靠谱的传感器，合起来就靠谱了</h2>
+<p>MPU6050 里有两种传感器，各有各的毛病：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>陀螺仪</th>
+<th>加速度计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>测什么</td>
+<td>转得多快（角速度）</td>
+<td>重力方向（静止时）</td>
+</tr>
+<tr>
+<td>怎么得到角度</td>
+<td>积分</td>
+<td>直接用三角函数算</td>
+</tr>
+<tr>
+<td>优点</td>
+<td>快、短时间很准、不怕振动</td>
+<td>不会漂</td>
+</tr>
+<tr>
+<td>毛病</td>
+<td>有零偏，积分会<strong>越积越歪</strong></td>
+<td>电机一振动就<strong>非常吵</strong>；飞机加速时测到的不只是重力</td>
+</tr>
+</tbody>
+</table>
+<p><strong>互补滤波</strong>的想法很朴素：用陀螺仪算角度（快、平滑），再用加速度计一点一点把漂移拉回来。Mahony 算法是它的一个优雅版本：</p>
+<ol>
+<li>用当前估计的姿态，算出“重力应该在哪个方向”；</li>
+<li>和加速度计实测的重力方向做<strong>叉乘</strong>，得到误差（两个向量差多少、往哪边差）；</li>
+<li>把这个误差乘一个小系数，加到陀螺仪读数上，当作“修正过的角速度”去积分。</li>
+</ol>
+<pre><code class="language-c">// 误差 = 实测重力方向 × 估计重力方向
+float ex = ay * vz - az * vy;
+float ey = az * vx - ax * vz;
+float ez = ax * vy - ay * vx;
+gx += kp * ex + ix;   // 比例修正 + 积分修正（积分项顺便把陀螺仪零偏估出来）
+...
+// 剧烈机动时（加速度明显不是 1g），干脆不信加速度计
+if (n &gt; 4.0f &amp;&amp; n &lt; 16.0f) { ... }
+</code></pre>
+<p>仿真结果直观地说明了这件事：飞机左右来回摆 20 秒，</p>
+<ul>
+<li>只用陀螺仪：一开始很准，20 秒后歪了 20° 以上；</li>
+<li>只用加速度计：不漂，但噪声大，误差 9°；</li>
+<li>Mahony：误差约 4°。</li>
+</ul>
+<p><img loading="lazy" alt="实验 3：姿态估计对比" src="../img/exp3_estimator.jpg" /></p>
+<p>剩下 4° 是怎么来的？飞机加速时，加速度计测到的是“重力 + 运动加速度”，它把一部分运动误认成了倾斜。这是所有“只用 IMU”的飞控的共同局限，也是以后要加光流、GPS 的原因之一。</p>
+<p><strong>为什么用四元数而不是直接存三个角度？</strong> 欧拉角在俯仰接近 90° 时会“万向锁”（两个轴重合，丢一个自由度）。四元数没有这个问题，积分也只是几次乘加。最后转回欧拉角只是为了给人看和做角度环。</p>
+<h2>4. 串级 PID：为什么要两个环</h2>
+<p>最直接的想法是“一个 PID，输入角度误差，输出电机力矩”。实际飞控都用<strong>两层</strong>：</p>
+<pre><code>摇杆 → 目标角度 ─(角度环 P)→ 目标角速度 ─(角速度环 PID)→ 力矩 → 混控
+              ↑ Mahony 估计的角度          ↑ 陀螺仪直接测的角速度
+</code></pre>
+<p>为什么？</p>
+<ol>
+<li><strong>内环快、外环慢，各干各的。</strong> 陀螺仪测角速度又快又干净，内环可以调得很硬，迅速顶住扰动（比如一阵风）；角度是滤波估出来的，慢一点没关系，外环只要一个 P。</li>
+<li><strong>内环先把“难对付的东西”吃掉。</strong> 电机有惯性、推力和转速平方成正比、每个电机都不完全一样，这些非线性都被内环兜住，外环看到的是一个“听话”的对象。</li>
+<li><strong>特技模式顺便就有了。</strong> 把外环拿掉，摇杆直接给目标角速度，就是穿越机的手动（Acro）模式。</li>
+</ol>
+<h2>5. PID 的三个字母各管什么</h2>
+<pre><code class="language-c">//   P（比例）：误差越大，用力越大 —— “现在差多少”
+//   I（积分）：误差一直存在就越攒越多 —— “过去一直差多少”
+//   D（微分）：变化越快越要踩刹车 —— “将来会怎样”
+</code></pre>
+<p>用仿真最好理解。故意让电池装偏一点（一个恒定的扰动力矩）：</p>
+<ul>
+<li><strong>只有 P</strong>：永远差 5° 左右。差距越小力气越小，最后和扰动打成平手。</li>
+<li><strong>P + D</strong>：起步更稳，但同样到不了。</li>
+<li><strong>P + I + D</strong>：I 把“一直存在的误差”攒起来，最终消掉。</li>
+</ul>
+<p><img loading="lazy" alt="实验 1：P、PD、PID 对比" src="../img/exp1_pid_terms.jpg" /></p>
+<p>固件里的 PID 还有三处“工程细节”，每一处都有原因：</p>
+<pre><code class="language-c">integ = clampf(integ + ki * err * dt, -iLimit, iLimit);  // ① 积分限幅
+float d = -(meas - prevMeas) / dt;                        // ② 对测量值求微分
+dFilt += a * (d - dFilt);                                 // ③ D 项低通
+</code></pre>
+<ol>
+<li><strong>积分限幅</strong>：飞机放在地上没起飞时，误差一直在，积分会攒到很大，一离地就猛地一歪。所以要限幅，而且油门很低时直接清零（“地面上不积分”）。</li>
+<li><strong>对测量值求微分，而不是对误差求微分</strong>：你猛打摇杆，目标值瞬间跳变，误差的微分是一个巨大的尖峰，电机会被“踢”一下。对测量值求微分就没有这个问题。</li>
+<li><strong>D 项低通滤波</strong>：微分会把噪声放大，不滤的话电机会高频发抖、发烫。</li>
+</ol>
+<h2>6. 为什么是 500Hz</h2>
+<p>控制频率越低，“看到 → 反应”之间的延迟越大，同样的参数就越容易振荡。仿真里同一组参数：500Hz 平滑，100Hz 开始有锯齿，50Hz 几乎飞不了。</p>
+<p><img loading="lazy" alt="实验 4：控制频率" src="../img/exp4_loop_rate.jpg" /></p>
+<p>固件里用“忙等到下一个 2ms 时刻”而不是 <code>delay(2)</code>，这样每次循环的周期是恒定的，不会因为某次多做了点事就拖慢：</p>
+<pre><code class="language-c">while ((int32_t)(micros() - nextUs) &lt; 0) {}
+nextUs += periodUs;
+</code></pre>
+<h2>7. 安全检查：飞控里最不能偷懒的部分</h2>
+<p>主循环最后是一个状态机：</p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>进入条件</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未解锁</td>
+<td>上电 / 拨回开关</td>
+<td>电机不转</td>
+</tr>
+<tr>
+<td>已解锁</td>
+<td>开关从关拨到开 <strong>且</strong> 油门最低 <strong>且</strong> 机身基本水平</td>
+<td>正常飞</td>
+</tr>
+<tr>
+<td>失控保护</td>
+<td>300ms 没收到遥控信号</td>
+<td>自动放平，3 秒内油门慢慢降到 0</td>
+</tr>
+<tr>
+<td>炸机锁定</td>
+<td>倾角 &gt; 70° 或 IMU 读不到</td>
+<td>立刻停电机，拨回开关才能重来</td>
+</tr>
+</tbody>
+</table>
+<p>为什么解锁要求“从关拨到开”而不是“开关是开的”？因为如果你上电时开关忘了关，飞机一上电就解锁，这很危险。为什么要求油门最低？同理。这些条件看起来啰嗦，每一条都对应一种真实的事故。</p>
+<p>另外两条电池保护：低于 3.4V 红灯快闪提醒降落，低于 3.2V 强制限油门。原因在第 4 篇的电源仿真里。</p>
+<hr />
+<p>想自己动手调这些参数？<a href="../lab/flight-course/">交互课《飞控，看得见》</a>把这一篇的内容拆成了一步一步的小实验，带图和小测。</p><nav class="pn"><a href="01-why.html">← 01 · 为什么要自己做一架无人机，以及三档方案怎么选</a><a href="03-simulation.html" style="text-align:right">03 · 先在电脑上飞：8 个仿真实验和调参方法 →</a></nav>
+</main></body></html>

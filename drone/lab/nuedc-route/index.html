@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电赛控制类训练路线</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a study handbook for a contest, dense but calm
+   IDEA the contest field mat: white matte cloth, 1.8cm black tape lines, red take-off zone, laser dots
+   PICTURE a year x problem-type board drawn like the taped grid, every flight problem lit in laser red
+   COLOUR white ground, black tape ink, laser red accent; type colours for categories; night is the same mat under black
+   TYPE Archivo for years and numerals, Noto Sans SC for text
+   LAYOUT title + finding + figures across the top, board full width under it; sections in one 1240px column with sticky nav */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0f);--ink:light-dark(#111111,#ededed);--mut:light-dark(#5d5d5d,#a3a3a3);--line:light-dark(#111111,#d9d9d9);--soft:light-dark(#f3f3f1,#1a1a1c);--rule:light-dark(#dcdcd8,#2c2c30);--red:light-dark(#d9001b,#ff4d5e);--fly:light-dark(#d9001b,#ff4d5e);--car:light-dark(#1f4fd1,#7ea2ff);--gim:light-dark(#6a2bd6,#b593ff);--bal:light-dark(#0b7a6e,#4fd1bf);--vis:light-dark(#7a5a2f,#d6b07d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-weight:900;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.12;letter-spacing:-.01em;margin:0 0 8px;font-weight:900;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;margin:28px 0 8px}
+h4{font-size:17px;margin:20px 0 6px}
+.lede{font-size:18px;max-width:62em;margin:0 0 22px}
+.lede b{color:var(--red)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0;border-top:3px solid var(--line);margin-bottom:26px}
+.fg{padding:12px 16px 12px 0}
+.fg .n{font:800 clamp(30px,4vw,44px)/1 Archivo,sans-serif;white-space:nowrap}
+.fg .n.r{color:var(--red)}
+.fg .l{font-size:14px;color:var(--mut);margin-top:6px}
+.board{border:3px solid var(--line);background:var(--bg)}
+.brd{display:grid;grid-template-columns:7.5em repeat(9,minmax(104px,1fr));min-width:1040px}
+.brd>div{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 6px;min-height:64px}
+.brd .yh{font:800 18px/1 Archivo,sans-serif;display:flex;align-items:end;justify-content:space-between;min-height:44px;border-bottom:3px solid var(--line)}
+.brd .yh small{font:400 12px "Noto Sans SC",sans-serif;color:var(--mut)}
+.brd .yh.nat{background:var(--soft)}
+.brd .rh{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;border-right:3px solid var(--line)}
+.brd .rh i{width:12px;height:12px;border-radius:50%;flex:none}
+.brd .fly{background:color-mix(in srgb,var(--fly) 7%,var(--bg))}
+.chip{display:block;font-size:13px;line-height:1.35;text-decoration:none;padding:6px 8px;border-left:4px solid currentColor;background:var(--bg);margin-bottom:4px}
+.chip span{color:var(--ink)}
+.chip:hover,.chip:focus-visible{outline:2px solid currentColor}
+.k-fly{color:var(--fly)}.k-car{color:var(--car)}.k-gim{color:var(--gim)}.k-bal{color:var(--bal)}.k-vis{color:var(--vis)}
+.bg-fly{background:var(--fly)}.bg-car{background:var(--car)}.bg-gim{background:var(--gim)}.bg-bal{background:var(--bal)}.bg-vis{background:var(--vis)}
+.cap{font-size:13px;color:var(--mut);margin:10px 0 0}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--line)}
+nav.tabs .in{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+nav.tabs a{flex:none;padding:14px 12px;text-decoration:none;font-weight:700;font-size:15px;border-bottom:4px solid transparent;margin-bottom:-3px}
+nav.tabs a:hover,nav.tabs a:focus-visible{border-bottom-color:var(--red)}
+@media(max-width:899px){nav.tabs{position:static}}
+section.band{border-bottom:1px solid var(--rule)}
+.sub{color:var(--mut);margin:0 0 22px;max-width:62em}
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.flt button{font:700 15px "Noto Sans SC",sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.flt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.flt button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px}
+.pc{border:2px solid var(--line);padding:18px 20px;background:var(--bg);display:flex;flex-direction:column}
+.pc.hide{display:none}
+.pc .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.pc .yr{font:800 28px/1 Archivo,sans-serif}
+.pc .tg{font-size:13px;font-weight:700;padding:2px 8px;color:#fff}
+.pc .lv{font-size:14px;color:var(--mut)}
+.pc h3{margin:8px 0 8px;font-size:21px}
+.pc .task{margin:0 0 12px}
+.sc{margin:6px 0 12px}
+.sc .gh{font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 4px;display:flex;justify-content:space-between}
+.it{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:2px 10px;font-size:14px;line-height:1.45;padding:4px 0}
+.it .pt{font:800 16px/1.2 Archivo,sans-serif;text-align:right;white-space:nowrap}
+.it .br{grid-column:2;height:5px;background:var(--soft)}
+.it .br i{display:block;height:100%}
+.rules{font-size:14px;color:var(--mut);margin:4px 0 12px}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.keys li{font-size:13px;border:1px solid var(--rule);padding:2px 8px}
+details{border-top:1px solid var(--rule);margin-top:auto}
+summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+summary:focus-visible{outline:3px solid var(--red)}
+.dd h4{font-size:15px;margin:14px 0 4px}
+.dd ul{margin:0;padding-left:1.2em;font-size:15px}
+.dd p{margin:0;font-size:15px}
+.chain{font-size:14px;background:var(--soft);padding:10px 12px;border-left:4px solid var(--line)}
+.mine{font-size:15px;margin:12px 0 0;padding:10px 12px;border:2px dashed var(--red)}
+.mine b{color:var(--red)}
+.src{font-size:13px;color:var(--mut);margin-top:10px}
+.prose{max-width:860px}
+.prose table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 18px}
+.prose th{text-align:left;border-bottom:2px solid var(--line);padding:8px 10px 8px 0;white-space:nowrap}
+.prose td{border-bottom:1px solid var(--rule);padding:8px 10px 8px 0;vertical-align:top}
+.prose blockquote{margin:16px 0;padding:8px 14px;border-left:4px solid var(--red);background:var(--soft)}
+.prose ul,.prose ol{padding-left:1.3em}
+.prose li{margin:4px 0}
+.prose h2{margin-top:36px;font-size:26px}
+.prose h3{margin-top:34px;font-size:21px;border-top:3px solid var(--line);padding-top:12px}
+.wide{max-width:1240px}
+.scroll{overflow-x:auto}
+.code{position:relative;margin:12px 0 18px}
+pre{overflow-x:auto;background:var(--soft);border:1px solid var(--rule);padding:14px 16px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre code{overflow-wrap:normal;font-size:inherit}
+.cp{position:absolute;top:6px;right:6px;font:700 13px "Noto Sans SC",sans-serif;min-height:32px;padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.ck input{width:20px;height:20px;margin-top:3px;accent-color:var(--red);flex:none}
+.prose li:has(.ck){list-style:none;margin-left:-1.3em}
+.lab{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;border:3px solid var(--line);padding:20px;margin:6px 0 30px}
+.lab h3{margin:0 0 6px;border:0;padding:0}
+.ctl label{display:block;font-size:14px;font-weight:700;margin-top:12px}
+.ctl label span{float:right;font:800 15px Archivo,sans-serif}
+.ctl input[type=range]{width:100%;height:32px;accent-color:var(--red)}
+.ctl .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ctl .row button{font:700 14px "Noto Sans SC",sans-serif;min-height:40px;padding:0 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctl .row button:focus-visible{outline:3px solid var(--red)}
+.ctl .tog{display:flex;align-items:center;gap:8px;font-weight:400}
+.ctl .tog input{width:20px;height:20px;accent-color:var(--red)}
+.met{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.met div{border-top:3px solid var(--line);padding-top:6px}
+.met b{display:block;font:800 26px/1.1 Archivo,sans-serif;white-space:nowrap}
+.met span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Noto Sans SC",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.hint{font-size:14px;color:var(--mut);margin:8px 0 0}
+.gantt{border:3px solid var(--line);margin:8px 0 26px}
+.gm{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr)}
+.gm>div{padding:8px 10px;border-bottom:1px solid var(--rule)}
+.gm .nm{font-weight:700;font-size:14px;border-right:3px solid var(--line)}
+.gm .nm small{display:block;font-weight:400;color:var(--mut)}
+.trk{position:relative;min-height:46px}
+.trk b{position:absolute;top:10px;bottom:10px;background:var(--ink)}
+.trk b.last{background:var(--red)}
+.mo{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));font:600 13px Archivo,"Noto Sans SC",sans-serif;color:var(--mut)}
+.mo span{border-left:1px solid var(--rule);padding-left:4px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+.pcard{border:2px solid var(--line);padding:16px 18px}
+.pcard h3{margin:0 0 4px;font-size:19px}
+.pcard .w{font-size:14px;color:var(--mut);margin:0 0 8px}
+.pcard ul{padding-left:1.2em;margin:6px 0;font-size:15px}
+.pcard .ok{font-size:14px;border-top:1px solid var(--rule);padding-top:8px;margin-top:8px}
+.pcard .ok b{color:var(--red)}
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mut)}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}.gm{grid-template-columns:minmax(0,8.5em) minmax(0,1fr)}.gm .nm small{display:none}}
+@media(max-width:600px){.prose table{font-size:13px}.prose th,.prose td{padding:6px 6px 6px 0}.pc{padding:14px}.lede{font-size:16px}.met b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>电赛控制类真题拆解与 2027 训练路线</h1>
+<p class="lede">2017 年以来，电赛<b>每一年都有一道飞行器题</b>，而且越来越像同一个模板：一键起飞、室内定位、按航线覆盖方格地图、视觉识别、激光指示、和地面站或小车通信、精准降落。另一个信号是 TI 杯连续两年强制用 MSPM0 单片机做小车。你正在做的 ESP32 小四轴，就是这条路的起点。</p>
+<div class="figs">
+<div class="fg"><div class="n r">9 / 9</div><div class="l">2017–2025 每年都有飞行器题</div></div>
+<div class="fg"><div class="n">2 年</div><div class="l">小车题连续强制 TI MSPM0（2024H、2025E）</div></div>
+<div class="fg"><div class="n">20 道</div><div class="l">控制类真题收录，12 道国赛逐题拆解</div></div>
+<div class="fg"><div class="n">约 8 个月</div><div class="l">距 2027 年国赛（约 7 月底–8 月初）</div></div>
+</div>
+<div class="board scroll"><div class="brd" id="board"></div></div>
+<p class="cap">每格一道题，点击跳到拆解。灰底列是国赛年。国赛题面来自官网 nuedc.org 原题 PDF；省赛只做概要。方案是根据题面和公开资料中的常见做法整理，押题是推测。</p>
+</div>
+</header>
+<nav class="tabs" aria-label="章节"><div class="in">
+<a href="#bank">真题库</a><a href="#trend">趋势与押题</a><a href="#skills">技能专题</a><a href="#contest">4 天 3 夜</a><a href="#mock">模拟赛题</a><a href="#road">训练路线</a><a href="#res">预算与资源</a>
+</div></nav>
+
+<section class="band" id="bank"><div class="wrap">
+<h2>真题库：每道题考什么、怎么做、在哪丢分</h2>
+<p class="sub">评分条的长度就是分值。展开“深度拆解”看考点、系统框图、推荐硬件、关键算法、常见失分点和方案对比。</p>
+<div class="flt" id="flt" role="group" aria-label="按题型筛选"></div>
+<div class="grid" id="cards"></div>
+</div></section>
+
+<section class="band" id="trend"><div class="wrap prose">
+<h2>趋势与 2027 押题：飞行器主攻，MSPM0 小车副攻</h2>
+<h2>一张表看规律</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>年份</th>
+<th>赛事</th>
+<th>飞行器</th>
+<th>小车</th>
+<th>云台 / 瞄准</th>
+<th>板球 / 平衡 / 悬浮</th>
+<th>视觉测量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2017</td>
+<td>国赛</td>
+<td>C 四旋翼探测跟踪</td>
+<td>（高职 L 自动泊车）</td>
+<td></td>
+<td>B 滚球控制</td>
+<td></td>
+</tr>
+<tr>
+<td>2018</td>
+<td>省赛</td>
+<td>B 灭火飞行器</td>
+<td>C 无线充电小车</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2019</td>
+<td>国赛</td>
+<td>B 巡线机器人</td>
+<td>（A 动态无线充电小车）</td>
+<td>H 电磁曲射炮</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2020</td>
+<td>省赛</td>
+<td>D 绕障飞行器</td>
+<td>C 坡道行驶小车</td>
+<td></td>
+<td></td>
+<td>G 非接触尺寸测量</td>
+</tr>
+<tr>
+<td>2021</td>
+<td>国赛</td>
+<td>G 植保飞行器</td>
+<td>F 智能送药小车</td>
+<td></td>
+<td></td>
+<td>D 摄像测量</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>省赛</td>
+<td>B 送货无人机</td>
+<td>C 小车跟随行驶</td>
+<td>E 声源定位跟踪</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2023</td>
+<td>国赛</td>
+<td>G 空地协同消防</td>
+<td>（G 里的消防车）</td>
+<td>E 运动目标追踪</td>
+<td>（高职 I 气垫悬浮车）</td>
+<td></td>
+</tr>
+<tr>
+<td>2024</td>
+<td>省赛</td>
+<td>D 货架盘点无人机</td>
+<td>H 自动行驶小车（MSPM0）</td>
+<td>E 三子棋装置</td>
+<td>F 磁悬浮</td>
+<td></td>
+</tr>
+<tr>
+<td>2025</td>
+<td>国赛</td>
+<td>H 野生动物巡查</td>
+<td>E 里的瞄准小车（MSPM0）、K 避障小车（高职）</td>
+<td>E 自行瞄准</td>
+<td></td>
+<td>C 单目视觉测量</td>
+</tr>
+</tbody>
+</table></div>
+<h2>五条规律</h2>
+<ol>
+<li><strong>飞行器题每年都出</strong>，9 年 9 道。国赛年的飞行器题分值结构很稳定：基本 50 + 发挥 50 + 报告 20，其中“按航线完成主任务”通常占 20–30 分，发挥部分的大头（20–36 分）给“精准动作”：精准投放、激光照目标、现场编程。</li>
+<li><strong>飞行器题在“长大”</strong>：2017 只要跟一辆车；2019 加了拍照存储和现场编程；2021 变成方格地图全覆盖；2023 加了地面消防车协同；2024 加了地面站；2025 地面站要能输入禁飞区、规划航线，还要识别 5 种动物（基本是要上深度学习了）。<strong>2027 预计会是“地面站 + 航线规划 + AI 识别 + 协同/投放”的组合</strong>。</li>
+<li><strong>固定约束几乎不变</strong>：轴距 ≤45cm、桨叶全防护、激光笔垂直向下指示航迹、一键起飞后不得干预、触地 5s 不能恢复判失败、测试中途不换电池、现场光照不保证。这些可以<strong>赛前就把硬件做定型</strong>。</li>
+<li><strong>小车题向 TI MSPM0 靠拢</strong>：2024H、2025E 都写死“必须由 MSPM0 控制”。小车本身越来越简单（灰度循迹 + 陀螺仪），难点转移到“小车 + 另一个子系统”（云台、视觉、协同）。</li>
+<li><strong>视觉从“可选”变“必选”</strong>：2017 年用颜色阈值就够；2021 要数字识别；2023 要矩形检测和光斑追踪；2025 年 C 题整题是视觉，H 题要识别动物。OpenMV 仍然好用，但 <strong>MaixCam、K230 这类能跑 YOLO 的模块</strong>正在成为主流。</li>
+</ol>
+<h2>2027 押题（推测，按可能性排序）</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>排名</th>
+<th>可能题型</th>
+<th>理由</th>
+<th>你该准备的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>飞行器 + 地面站/地面车协同</strong>（巡查、识别、投放、激光指示）</td>
+<td>9 年 9 道，且 2023G、2024D、2025H 连续出现地面端</td>
+<td>稳定的室内定位飞机、航线规划、YOLO 识别、无线通信、投放机构</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>MSPM0 小车 + 云台/机械臂/视觉</strong></td>
+<td>2024H、2025E 连续强制 MSPM0</td>
+<td>LP-MSPM0G3507 熟练、灰度循迹、陀螺仪航向、云台视觉伺服</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>激光云台类</strong>（追踪、绘图、瞄准）</td>
+<td>2019H、2023E、2025E 都是“视觉 + 二维云台 + 激光”</td>
+<td>步进/舵机云台、像素到角度标定、光斑检测</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>不稳定系统平衡</strong>（板球、磁悬浮、风摆、倒立摆）</td>
+<td>2017B、2024F、2023I；常在省赛出现</td>
+<td>串级 PID、快速位置检测</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>纯视觉测量</strong>（单目测距、尺寸、姿态）</td>
+<td>2020G、2021D、2025C</td>
+<td>相机标定、单应矩阵、轮廓分析</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>组委会会在赛前一两周公布“基本仪器和主要元器件清单”</strong>，这是押题最可靠的线索：清单里出现“四旋翼飞行器”“MSPM0”“摄像头”“激光笔”等字样，基本就锁定了题型。往年清单可以在官网和各赛区网站找到，赛前把 2023、2025 的清单和题目对照看一遍，会很有感觉。</p>
+<h2>准备优先级（对你）</h2>
+<ul>
+<li><strong>主攻：飞行器</strong>。你已经在做四轴，有先发优势；队伍里能飞稳一架电赛机的人很少，竞争相对小。</li>
+<li><strong>副攻：MSPM0 小车 + 云台</strong>。万一飞行器题太难或场地太大，有备选方向。队友可以主做这条。</li>
+<li>两条路共用的底层：<strong>PID、视觉、通信、状态机、电源</strong>，这些是技能专题的内容。</li>
+</ul>
+</div></section>
+
+<section class="band" id="skills"><div class="wrap">
+<h2>核心技能专题：所有控制题共用的八样底层功夫</h2>
+<p class="sub">先在下面的调参台上感受 P、I、D 各自做什么，再做每个专题的练习题。标 ★ 的是必做。<b>想一步一步学：</b><a href="../nuedc-course/">交互课《电赛基本功，看得见》</a>，8 个专题共 10 章、152 页，覆盖下面全部技能点和设计报告。</p>
+<div class="lab">
+<div class="ctl">
+<h3>PID 调参台</h3>
+<p class="hint" style="margin:0">对象：四轴的一个姿态轴（转动惯量 + 电机延迟），目标从 0° 跳到 20°。积分用了“积分分离”：误差小于 5° 才累加，避免起步时积分把超调推大。</p>
+<label for="kp">Kp 比例 <span id="vkp"></span></label><input id="kp" type="range" min="0" max="400" step="5">
+<label for="ki">Ki 积分 <span id="vki"></span></label><input id="ki" type="range" min="0" max="1000" step="10">
+<label for="kd">Kd 微分 <span id="vkd"></span></label><input id="kd" type="range" min="0" max="40" step="0.5">
+<label class="tog" for="gust"><input id="gust" type="checkbox" checked> 1 秒时来一阵持续侧风</label>
+<label class="tog" for="lag"><input id="lag" type="checkbox"> 电机更慢（延迟 ×3）</label>
+<div class="row" id="pre"></div>
+</div>
+<div>
+<div class="met"><div><b id="mos">—</b><span>超调量</span></div><div><b id="mts">—</b><span>调节时间（±2%）</span></div><div><b id="mss">—</b><span>2 秒时的误差</span></div></div>
+<div class="fig"><svg id="pidsvg" role="img" aria-label="PID 阶跃响应曲线"></svg></div>
+<p class="hint" id="pidtip"></p>
+</div>
+</div>
+<div class="prose"><p>每个专题按“要掌握什么 → 模板代码 → 练习题（含验收标准）”组织。练习题从易到难，标 ★ 的是必做。</p>
+<h3>专题一：PID 与串级调参</h3>
+<p><strong>要掌握什么</strong></p>
+<ul>
+<li>位置式 PID 和增量式 PID 的区别：位置式输出“绝对量”（如舵机角度、电机 PWM），增量式输出“变化量”，步进电机和速度环常用。</li>
+<li>四个实战技巧：<strong>积分限幅（抗饱和）</strong>、<strong>微分先行</strong>（对测量值求导，而不是对误差求导，避免目标突变时 D 项冲击）、<strong>D 项低通滤波</strong>、<strong>前馈</strong>（已知会发生的事提前给，比如小车转弯时云台反向转）。</li>
+<li><strong>串级 PID</strong>：外环慢、内环快。飞控是“角度环 → 角速度环”，小车是“位置环 → 速度环”，板球是“小球位置 → 小球速度 → 板倾角”。规律是：<strong>先调内环，内环调好后再调外环，内环带宽要是外环的 3–10 倍</strong>。</li>
+<li>调参口诀：先 P 后 I 再 D；P 加到开始小幅振荡，退回到 60%–70%；I 只用来消除稳态误差，越小越好；D 用来压超调，噪声大就先滤波。</li>
+</ul>
+<p><strong>模板代码（C，任何 MCU 都能用）</strong></p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-c">typedef struct {
+    float kp, ki, kd;
+    float i_sum, i_max;      // 积分及其限幅
+    float out_max;           // 输出限幅
+    float last_meas;         // 上一次测量值（微分先行用）
+    float d_lpf, d_alpha;    // D 项一阶低通，alpha 取 0.1~0.5
+} PID;
+
+float pid_update(PID *p, float target, float meas, float dt) {
+    float err = target - meas;
+    p-&gt;i_sum += p-&gt;ki * err * dt;
+    if (p-&gt;i_sum &gt;  p-&gt;i_max) p-&gt;i_sum =  p-&gt;i_max;   // 抗积分饱和
+    if (p-&gt;i_sum &lt; -p-&gt;i_max) p-&gt;i_sum = -p-&gt;i_max;
+    float d_raw = -(meas - p-&gt;last_meas) / dt;       // 微分先行
+    p-&gt;last_meas = meas;
+    p-&gt;d_lpf += p-&gt;d_alpha * (d_raw - p-&gt;d_lpf);     // 低通滤波
+    float out = p-&gt;kp * err + p-&gt;i_sum + p-&gt;kd * p-&gt;d_lpf;
+    if (out &gt;  p-&gt;out_max) out =  p-&gt;out_max;
+    if (out &lt; -p-&gt;out_max) out = -p-&gt;out_max;
+    return out;
+}
+
+// 串级：外环输出作为内环目标
+// float rate_sp = pid_update(&amp;angle_pid, angle_sp, angle, dt);
+// float pwm     = pid_update(&amp;rate_pid,  rate_sp,  gyro,  dt);
+</code></pre></div>
+<p>你的飞控 <code>firmware/drone_fc/src/pid.h</code> 里就是这个结构，可以对照着看。</p>
+<p><strong>练习题</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>练习</th>
+<th>验收标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★1</td>
+<td>用你项目里的 <code>sim/experiments.py</code> 跑实验 2（Kp 扫描），改 Kp/Ki/Kd，记录超调量和调节时间</td>
+<td>能说出每个参数变大时曲线怎么变</td>
+</tr>
+<tr>
+<td>★2</td>
+<td>编码器电机速度闭环（TB6612 + MG310/MG513 编码电机）</td>
+<td>100→200 rpm 阶跃，超调 &lt;10%，0.3s 内稳定，用串口绘图看曲线</td>
+</tr>
+<tr>
+<td>★3</td>
+<td>小车位置环：前进 1.000m 停下</td>
+<td>误差 &lt;1cm，无明显过冲</td>
+</tr>
+<tr>
+<td>4</td>
+<td>两轴舵机云台 + 摄像头追踪手电光点</td>
+<td>光点移动时持续跟随，静止时云台不抖</td>
+</tr>
+<tr>
+<td>5</td>
+<td>板球（简化成一维：球在槽里，一个舵机）</td>
+<td>球停在任意设定位置 ±1cm，5s 不出圈</td>
+</tr>
+<tr>
+<td>6</td>
+<td>在小车转弯时给云台加陀螺仪前馈，对比有无前馈的追踪误差曲线</td>
+<td>前馈后最大误差降一半以上</td>
+</tr>
+</tbody>
+</table></div>
+<h3>专题二：视觉（OpenMV / MaixCam / K230）</h3>
+<p><strong>选型建议</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>优点</th>
+<th>缺点</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenMV4 H7 Plus</td>
+<td>资料最多、MicroPython 上手最快、IDE 好用</td>
+<td>算力有限，跑深度学习吃力</td>
+<td>色块、巡线、矩形、AprilTag、条码</td>
+</tr>
+<tr>
+<td>MaixCam（SG2002）</td>
+<td>便宜、能跑 YOLOv5/v8、自带屏幕、MaixPy 接口友好</td>
+<td>资料比 OpenMV 少</td>
+<td>需要 AI 识别的题（动物、数字）</td>
+</tr>
+<tr>
+<td>K230（CanMV）</td>
+<td>算力强、接口接近 OpenMV、近两年电赛很多人用</td>
+<td>系统启动稍慢</td>
+<td>识别 + 传统视觉都要的题</td>
+</tr>
+<tr>
+<td>树莓派 / 香橙派 + USB 摄像头</td>
+<td>OpenCV 全功能、可跑 ROS</td>
+<td>重、耗电、启动慢、要自己做串口</td>
+<td>机载电脑、激光雷达 SLAM</td>
+</tr>
+</tbody>
+</table></div>
+<p>建议：<strong>先用 OpenMV 学传统视觉，再上 MaixCam 或 K230 学 YOLO</strong>，两者的思路完全一样。</p>
+<p><strong>必会的 6 个视觉操作</strong></p>
+<ol>
+<li><strong>颜色阈值找色块</strong>：用 LAB 颜色空间，不用 RGB。LAB 的 L 是亮度，a 是红绿，b 是黄蓝，光照变化时 a/b 更稳定。</li>
+<li><strong>矩形检测 + 四角点</strong>：找 A4 纸、黑胶带框、靶子。</li>
+<li><strong>激光光斑检测</strong>：把曝光调到很低，画面几乎全黑，只剩激光点，再按颜色区分红/绿。</li>
+<li><strong>巡线</strong>：二值化后用线性回归拟合，得到角度和偏移。</li>
+<li><strong>AprilTag / 二维码 / 条形码</strong>：用来做定位地标或读信息。</li>
+<li><strong>目标检测（YOLO）</strong>：自己拍图片、标注、训练，部署到 MaixCam/K230。</li>
+</ol>
+<p><strong>模板代码（OpenMV，MicroPython）</strong></p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-python">import sensor, image, time
+from pyb import UART
+
+sensor.reset()
+sensor.set_pixformat(sensor.RGB565)
+sensor.set_framesize(sensor.QVGA)      # 320x240
+sensor.skip_frames(time=2000)
+sensor.set_auto_gain(False)             # 关自动增益和白平衡，颜色才稳定
+sensor.set_auto_whitebal(False)
+uart = UART(3, 115200)
+
+RED = (30, 100, 15, 127, 15, 127)       # LAB 阈值，用 IDE 的阈值编辑器现场取
+
+def send(cmd, x, y):                    # 帧：AA 55 cmd x_lo x_hi y_lo y_hi sum
+    b = bytearray([0xAA, 0x55, cmd, x &amp; 0xFF, (x &gt;&gt; 8) &amp; 0xFF, y &amp; 0xFF, (y &gt;&gt; 8) &amp; 0xFF])
+    b.append(sum(b[2:]) &amp; 0xFF)
+    uart.write(b)
+
+while True:
+    img = sensor.snapshot()
+    blobs = img.find_blobs([RED], pixels_threshold=20, area_threshold=20, merge=True)
+    if blobs:
+        b = max(blobs, key=lambda b: b.pixels())
+        img.draw_cross(b.cx(), b.cy())
+        send(0x01, b.cx(), b.cy())
+    for r in img.find_rects(threshold=10000):       # 矩形四角
+        img.draw_rectangle(r.rect(), color=(0, 255, 0))
+        corners = r.corners()                        # 4 个 (x, y)
+</code></pre></div>
+<p><strong>模板代码（MaixCam，MaixPy）：YOLO 检测并串口发送</strong></p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-python">from maix import camera, display, image, nn, app, uart
+
+det = nn.YOLOv5(model=&quot;/root/models/yolov5s.mud&quot;)   # 换成自己训练的模型
+cam = camera.Camera(det.input_width(), det.input_height(), det.input_format())
+disp = display.Display()
+ser = uart.UART(&quot;/dev/ttyS0&quot;, 115200)
+
+while not app.need_exit():
+    img = cam.read()
+    objs = det.detect(img, conf_th=0.5, iou_th=0.45)
+    for o in objs:
+        img.draw_rect(o.x, o.y, o.w, o.h, color=image.COLOR_RED)
+        img.draw_string(o.x, o.y, f&quot;{det.labels[o.class_id]} {o.score:.2f}&quot;, color=image.COLOR_RED)
+        cx, cy = o.x + o.w // 2, o.y + o.h // 2
+        ser.write(bytes([0xAA, 0x55, o.class_id, cx &amp; 0xFF, cx &gt;&gt; 8, cy &amp; 0xFF, cy &gt;&gt; 8]))
+    disp.show(img)
+</code></pre></div>
+<blockquote>
+<p>不同固件版本的接口名可能略有变化（例如新版 OpenMV 某些对象属性从方法变成属性），以你手上模块的官方文档为准。</p>
+</blockquote>
+<p><strong>练习题</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>练习</th>
+<th>验收标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★1</td>
+<td>识别红/绿/蓝三种色块，开关灯、换角度都能识别</td>
+<td>3 种光照下识别率 &gt;95%</td>
+</tr>
+<tr>
+<td>★2</td>
+<td>白墙上找 A4 黑胶带框四个角，框任意旋转</td>
+<td>四角误差 &lt;3 像素，帧率 &gt;20fps</td>
+</tr>
+<tr>
+<td>★3</td>
+<td>激光点检测：白屏上找红色激光点并输出坐标</td>
+<td>开灯环境下稳定，不误检</td>
+</tr>
+<tr>
+<td>4</td>
+<td>巡线：输出黑线角度和偏移，接到小车上跑</td>
+<td>1 圈不出线</td>
+</tr>
+<tr>
+<td>5</td>
+<td>识别 0–9 打印数字（复刻 2021F）</td>
+<td>模板匹配或 YOLO，正确率 &gt;95%</td>
+</tr>
+<tr>
+<td>★6</td>
+<td>训练 YOLO 识别 5 种动物图片（复刻 2025H 附图）</td>
+<td>各种角度、远近，mAP 尽量高；单帧 &lt;100ms</td>
+</tr>
+<tr>
+<td>7</td>
+<td>单目测距：已知 A4 宽 21cm，测 100–200cm 距离</td>
+<td>误差 &lt;2cm（复刻 2025C）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>专题三：室内定位（飞行器题的分水岭）</h3>
+<p>电赛场地都在室内，<strong>没有 GPS</strong>。飞机要能按航线飞、悬停不漂，必须有室内定位。这是飞行器题最大的门槛。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>原理</th>
+<th>精度</th>
+<th>价格（约）</th>
+<th>优缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>光流 + TOF</td>
+<td>下视摄像头算地面移动速度，TOF 测高度</td>
+<td>短时间好，长距离会漂</td>
+<td>100–300 元</td>
+<td>最便宜最轻；白地面、纯色地面会失效；需要地图上的线来修正</td>
+</tr>
+<tr>
+<td>2D/3D 激光雷达 SLAM</td>
+<td>扫描周围（安全网、墙、支架）建图定位</td>
+<td>厘米级、不漂</td>
+<td>几百到上千元</td>
+<td>近年获奖队主流；要机载电脑跑算法；注意题目对“辅助定位装置”的位置限制</td>
+</tr>
+<tr>
+<td>UWB</td>
+<td>几个基站测距，三边定位</td>
+<td>约 10cm</td>
+<td>几百元</td>
+<td>不受光照；基站要放在场外，需对照规则确认允许</td>
+</tr>
+<tr>
+<td>视觉地标（AprilTag/格线）</td>
+<td>识别地面已知标志</td>
+<td>看到标志时很准</td>
+<td>几乎免费</td>
+<td>题目通常不允许加标识，只能用题目给的线</td>
+</tr>
+<tr>
+<td>动捕 / T265</td>
+<td>外部相机或双目 VIO</td>
+<td>很准</td>
+<td>贵或已停产</td>
+<td>电赛基本不用</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>实用组合</strong>：光流 + TOF 做基础，<strong>用题目给的黑色标志线（2021G、2025H 都有）做绝对位置修正</strong>；预算够再上激光雷达。</p>
+<p><strong>练习题</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>练习</th>
+<th>验收标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★1</td>
+<td>你的 E1 Mini 加 VL53L1X 做定高</td>
+<td>1m 高度悬停，高度波动 &lt;±5cm</td>
+</tr>
+<tr>
+<td>★2</td>
+<td>加 PMW3901 光流做定点</td>
+<td>30s 内水平漂移 &lt;30cm</td>
+</tr>
+<tr>
+<td>3</td>
+<td>在电赛级四轴上实现 goto(x, y)：飞到 2m 外一点悬停</td>
+<td>误差 &lt;10cm</td>
+</tr>
+<tr>
+<td>4</td>
+<td>画一张 4×5 方格地图，飞蛇形覆盖航线</td>
+<td>激光点不出格</td>
+</tr>
+</tbody>
+</table></div>
+<h3>专题四：通信与地面站</h3>
+<ul>
+<li><strong>板间通信（有线）</strong>：UART 最常用。自己定一个帧格式：<code>帧头 0xAA 0x55 | 命令 | 长度 | 数据 | 校验和</code>，接收端用<strong>状态机逐字节解析</strong>，不要用“收到 N 个字节就处理”。</li>
+<li><strong>无线</strong>：ESP-NOW（你项目里已经在用，延迟低、不用路由器）、nRF24L01、蓝牙 HC-05、LoRa（远但慢）、ESP32 WiFi UDP。</li>
+<li><strong>地面站</strong>：近两届题目都要求地面站是“MCU + 屏 + 按键”，不能用电脑。ESP32 + 串口屏（如 3.5–7 寸带触摸的串口屏）是最快的做法：屏幕界面在上位软件里画好，MCU 只发字符串命令。</li>
+</ul>
+<p><strong>接收状态机模板（C）</strong></p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-c">enum { WAIT_H1, WAIT_H2, GET_CMD, GET_LEN, GET_DATA, GET_SUM } st = WAIT_H1;
+uint8_t cmd, len, idx, buf[32], sum;
+
+void on_byte(uint8_t c) {
+    switch (st) {
+    case WAIT_H1: if (c == 0xAA) st = WAIT_H2; break;
+    case WAIT_H2: st = (c == 0x55) ? GET_CMD : WAIT_H1; break;
+    case GET_CMD: cmd = c; sum = c; st = GET_LEN; break;
+    case GET_LEN: len = c; sum += c; idx = 0;
+                  st = (len == 0) ? GET_SUM : (len &lt;= 32 ? GET_DATA : WAIT_H1); break;
+    case GET_DATA: buf[idx++] = c; sum += c; if (idx &gt;= len) st = GET_SUM; break;
+    case GET_SUM: if (c == sum) handle_frame(cmd, buf, len); st = WAIT_H1; break;
+    }
+}
+</code></pre></div>
+<p><strong>练习题</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>练习</th>
+<th>验收标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★1</td>
+<td>OpenMV → STM32/MSPM0 串口发色块坐标，MCU 解析后显示</td>
+<td>连续 10 分钟无错帧</td>
+</tr>
+<tr>
+<td>★2</td>
+<td>两块 ESP32 用 ESP-NOW 每秒发 10 次坐标，统计丢包率</td>
+<td>5m 内丢包 &lt;1%</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ESP32 + 串口屏做一个地面站：按键选方格、屏上画航线</td>
+<td>复刻 2025H 基本要求 (1)</td>
+</tr>
+</tbody>
+</table></div>
+<h3>专题五：电源与抗干扰</h3>
+<ul>
+<li><strong>电池</strong>：电赛级四轴一般用 3S/4S 锂电（11.1/14.8V），小车 2S/3S。<strong>测试中途不能换电池</strong>，所以容量要按“一次测试全程 + 50% 余量”选。</li>
+<li><strong>电压分配</strong>：电机直接接电池；5V 用开关降压模块（如 MP1584、TPS5430 类）给视觉模块和舵机；3.3V 用 LDO 给 MCU 和传感器。<strong>舵机一定单独供电</strong>，它启动瞬间电流很大，会把 MCU 拉复位。</li>
+<li><strong>共地</strong>：所有模块必须共地，但大电流（电机）回路和信号回路分开走线，最后在电池负极汇合（星形接地）。</li>
+<li><strong>抗干扰</strong>：电机两端并 0.1µF 电容；电源入口加大电解电容；I2C 线短、加上拉；串口线远离电机线；必要时加磁环。</li>
+<li><strong>电池电压补偿</strong>：电池从满电到低电，电压下降 15% 左右，同样的 PWM 推力会变小。飞控里用电压补偿油门，否则“满电调好的参数，测到一半就不行了”（你的仿真实验 6 就演示过这个）。</li>
+</ul>
+<p><strong>练习题</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>练习</th>
+<th>验收标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★1</td>
+<td>用你项目里的 ngspice 仿真（<code>docs/06_电路仿真说明.md</code>）观察电机启动时电源轨跌落</td>
+<td>能解释为什么要加电容</td>
+</tr>
+<tr>
+<td>★2</td>
+<td>给小车做一块电源板：电池 → 5V 3A → 3.3V，加电压检测</td>
+<td>电机全速时 MCU 不复位</td>
+</tr>
+<tr>
+<td>3</td>
+<td>实现油门电压补偿，满电和低电各测一次悬停油门</td>
+<td>两者差别 &lt;5%</td>
+</tr>
+</tbody>
+</table></div>
+<h3>专题六：结构与机械</h3>
+<ul>
+<li>3D 打印（PLA/PETG）做云台、支架、投放机构；亚克力激光切割做底板；铝型材搭测试架。</li>
+<li>云台：舵机够用就别上步进；需要高精度（0.05° 级）时上步进 + 闭环驱动。</li>
+<li><strong>激光笔安装要可调</strong>：题目要求“垂直向下”，安装时用水平仪校准，并做成能微调的。</li>
+<li>投放机构：一个舵机拉销子，或者电磁铁吸住铁片，断电释放。</li>
+</ul>
+<h3>专题七：状态机与任务调度</h3>
+<p>所有电赛控制题的主程序本质上都是一个<strong>状态机</strong>：每个状态做一件事，满足条件就跳到下一个状态。写成状态机，<strong>现场改流程只需要改跳转表</strong>，而且“现场编程”题可以直接复用。</p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-c">typedef enum { S_IDLE, S_TAKEOFF, S_GOTO, S_SEARCH, S_DROP, S_RETURN, S_LAND, S_DONE } State;
+State s = S_IDLE;
+
+void mission_tick(void) {                // 每 20ms 调用一次
+    switch (s) {
+    case S_IDLE:    if (key_pressed()) { s = S_TAKEOFF; } break;
+    case S_TAKEOFF: set_height(120); if (height_ok()) { wp_idx = 0; s = S_GOTO; } break;
+    case S_GOTO:    goto_xy(wp[wp_idx]);
+                    if (target_found()) s = S_SEARCH;
+                    else if (arrived()) { if (++wp_idx &gt;= wp_n) s = S_RETURN; }
+                    break;
+    case S_SEARCH:  align_to_target(); if (aligned_for(1000)) s = S_DROP; break;
+    case S_DROP:    servo_release(); if (timer_ms() &gt; 500) s = S_GOTO; break;
+    case S_RETURN:  goto_xy(home); if (arrived()) s = S_LAND; break;
+    case S_LAND:    set_height(0); if (on_ground()) s = S_DONE; break;
+    case S_DONE:    motors_off(); break;
+    }
+}
+</code></pre></div>
+<p>另外记住两件事：控制环放在<strong>定时器中断或固定周期任务</strong>里跑，周期固定（飞控 500–1000Hz，小车 100–200Hz，视觉跟踪 30–60Hz）；状态机和显示刷新放在主循环，不要阻塞。</p>
+<h3>专题八：设计报告（20 分，别丢）</h3>
+<p>报告 20 分 ≈ 一个发挥项的分量，而且<strong>写得好的报告是评审对作品的第一印象</strong>。固定结构：摘要 → 系统方案（至少比较 2–3 个方案并说明选择理由）→ 理论分析与计算（控制模型、PID、定位原理、通信参数）→ 电路与程序设计（框图、原理图、流程图）→ 测试方案与结果（表格 + 误差分析）→ 结论。<strong>赛前把模板、框图、通用章节（PID 原理、电源设计）写好</strong>，比赛时只填本题内容。</p></div>
+</div></section>
+
+<section class="band" id="contest"><div class="wrap prose">
+<h2>4 天 3 夜：第 2 天晚上前拿满基本要求</h2>
+<p class="sub">清单可以直接勾选，勾选状态保存在你这台设备的浏览器里。</p>
+<h2>比赛规则要点</h2>
+<ul>
+<li>3 人一队，开赛后不得换人；8:00 开赛，第 4 天 20:00 结束（共 4 天 3 夜，约 84 小时），作品和报告封存。</li>
+<li>可以查资料、上网，但<strong>不得与队外人员交流</strong>，只能在指定场地制作，非参赛人员要回避。</li>
+<li>本科组只能选本科组题；高职组可以选本科题。</li>
+<li>题目在开赛当天早上公布（近几届一般在官网和赛区同时发布 PDF）。</li>
+</ul>
+<h2>逐小时流程（参考）</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>时间</th>
+<th>做什么</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 天 8:00–10:00</td>
+<td>三人各自读完所有可能的题，用下面的“选题打分表”打分，10 点前<strong>定题，不再反悔</strong></td>
+<td>选定题目</td>
+</tr>
+<tr>
+<td>第 1 天 10:00–12:00</td>
+<td>拆分评分点，画系统框图，确定方案和每个模块负责人；列缺的器件马上去买/借</td>
+<td>框图、分工表、采购单</td>
+</tr>
+<tr>
+<td>第 1 天 下午–晚上</td>
+<td>各自搭模块：机械和电源、主控和控制、视觉和通信；<strong>先跑通最小系统</strong></td>
+<td>各模块单独能工作</td>
+</tr>
+<tr>
+<td>第 2 天</td>
+<td>联调，<strong>把基本要求全部做出来</strong>（基本要求 50 分是保底）</td>
+<td>基本要求全部可演示</td>
+</tr>
+<tr>
+<td>第 3 天</td>
+<td>冲发挥部分；下午开始<strong>按评分表全流程模拟测试</strong>，记录每次成绩</td>
+<td>发挥部分 + 测试记录</td>
+</tr>
+<tr>
+<td>第 3 天 晚上</td>
+<td>报告负责人开始写报告（框图、原理图、流程图先画）</td>
+<td>报告初稿</td>
+</tr>
+<tr>
+<td>第 4 天 上午</td>
+<td>只修 bug、提高稳定性，<strong>不加新功能</strong>；固定参数，备份代码</td>
+<td>冻结版本</td>
+</tr>
+<tr>
+<td>第 4 天 下午</td>
+<td>测试数据填进报告，排版检查；作品贴标签、整理线</td>
+<td>报告终稿</td>
+</tr>
+<tr>
+<td>第 4 天 20:00 前</td>
+<td>提交报告和作品，封存</td>
+<td>完成</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>睡觉</strong>：每人每晚至少睡 4–5 小时，轮流睡。第 3 夜熬通宵的队伍，第 4 天往往会改出新 bug。</p>
+<h2>选题打分表</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>权重</th>
+<th>问自己</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>赛前准备的匹配度</td>
+<td>40%</td>
+<td>我们的模块库能覆盖题目多少？</td>
+</tr>
+<tr>
+<td>基本要求难度</td>
+<td>25%</td>
+<td>50 分基本要求有没有把握 2 天内做完？</td>
+</tr>
+<tr>
+<td>器件是否齐全</td>
+<td>20%</td>
+<td>缺的东西本地能不能当天买到？</td>
+</tr>
+<tr>
+<td>发挥部分可行性</td>
+<td>15%</td>
+<td>发挥部分有没有一两项是“一定能拿”的？</td>
+</tr>
+</tbody>
+</table></div>
+<h2>3 人分工</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>负责</th>
+<th>赛前要练到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制（队长）</td>
+<td>主控程序、PID、状态机、联调，最终对整体负责</td>
+<td>能独立写飞控位置环/小车速度位置环，熟悉 MSPM0 和 STM32</td>
+</tr>
+<tr>
+<td>硬件</td>
+<td>电源、电路、焊接、机械结构、3D 打印、接线可靠性</td>
+<td>能 2 小时内焊好一块电源板，会画简单 PCB，会 3D 建模</td>
+</tr>
+<tr>
+<td>视觉 + 报告</td>
+<td>视觉识别、通信协议、地面站界面、设计报告</td>
+<td>能 1 小时内调好一个新目标的识别；报告模板熟练</td>
+</tr>
+</tbody>
+</table></div>
+<p>你的情况：建议你当“控制”，因为你已经在写飞控；找一个动手能力强的同学做硬件，一个会 Python/喜欢写东西的做视觉和报告。</p>
+<h2>赛前模块库（比赛前做好、测好、贴标签）</h2>
+<p><strong>飞行器方向</strong></p>
+<ul>
+<li><label class="ck"><input type="checkbox" data-k="ck1"> <span>一架能稳定定点悬停的电赛级四轴（轴距 ≤45cm、带全包桨保护）+ 2 套备用桨、电机、电调</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck2"> <span>光流 + TOF 定位模块（装好、调好）；可选激光雷达 + 机载电脑</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck3"> <span>激光笔模块（可调垂直度、可开关）</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck4"> <span>投放机构（舵机 / 电磁铁）</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck5"> <span>视觉模块（OpenMV + MaixCam/K230 各一）</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck6"> <span>地面站（ESP32 + 串口屏 + 按键）+ 无线链路</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck7"> <span>至少 4 块满电电池 + 平衡充电器</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck8"> <span>动作库代码：takeoff / goto / yaw / land / drop / laser_on</span></label></li>
+</ul>
+<p><strong>小车方向</strong></p>
+<ul>
+<li><label class="ck"><input type="checkbox" data-k="ck9"> <span>MSPM0 小车底盘（编码器电机 + TB6612/DRV8833 + 8 路灰度 + 陀螺仪）</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck10"> <span>STM32 小车底盘（备用）</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck11"> <span>二维云台：舵机版 + 步进版各一</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck12"> <span>动作库代码：直行 x cm、转 θ 度、循迹到第 n 个路口、原地掉头</span></label></li>
+</ul>
+<p><strong>通用</strong></p>
+<ul>
+<li><label class="ck"><input type="checkbox" data-k="ck13"> <span>电源板若干（5V 3A、3.3V）、降压模块、电池电压检测</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck14"> <span>OLED/LCD 显示、按键板、蜂鸣器 + LED 声光提示板</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck15"> <span>无线模块：ESP32 ×4、nRF24L01 ×2、HC-05 ×2</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck16"> <span>激光笔：红、绿、405nm 蓝紫各两支</span></label></li>
+<li><label class="ck"><input type="checkbox" data-k="ck17"> <span>报告模板（Word）、通用章节、框图模板</span></label></li>
+</ul>
+<h2>带进考场的工具清单</h2>
+<p>万用表、示波器（学校一般有）、可调直流电源、电烙铁 + 热风枪、焊锡丝和助焊剂、杜邦线和端子、热缩管、扎带、热熔胶、3D 打印机（或提前打好备件）、螺丝刀套装、卷尺、水平仪、护目镜和手套（飞行器题必须戴）、插排、U 盘（代码 + 资料离线备份）。</p>
+</div></section>
+
+<section class="band" id="mock"><div class="wrap prose">
+<h2>模拟赛题：照着真题格式出的一道空地协同飞行器题</h2>
+<p>这道题是按近几届飞行器题的格式和难度<strong>自己出的模拟题</strong>（不是真题），综合了 2021G 的方格覆盖、2023G 的投放和空地协同、2024D/2025H 的地面站。用它做最后阶段的全真模拟。</p>
+<h2>2027 模拟 · X 题：仓储巡检与包裹投递系统（本科组）</h2>
+<p><strong>一、任务</strong></p>
+<p>设计一套由多旋翼无人机、地面站和地面小车组成的仓储巡检系统。无人机在 400cm×300cm 的仓库地面（划分为 8×6 个 50cm 方格，横向 A1–A8，纵向 B1–B6，代码如 A3B5）上空巡查，找到散落的“包裹”（地面上 15cm×15cm 的 AprilTag 码，tag36h11 族，编号 0–9），向指定包裹投放“标签包”，并引导地面小车前往取件。无人机下方垂直安装激光笔指示航迹。</p>
+<p><strong>二、要求</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>项目</th>
+<th>内容</th>
+<th>分值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基本</td>
+<td>(1)</td>
+<td>现场抽签 2 个相邻方格为禁飞区（灰色），在地面站用按键设置；地面站屏幕画出覆盖其余全部方格、且不经过禁飞区的航线</td>
+<td>6</td>
+</tr>
+<tr>
+<td>基本</td>
+<td>(2)</td>
+<td>从红色起降区一键起飞，在 100±10cm 高度按航线巡查，激光光斑扫过每个非禁飞方格，全程 ≤240s</td>
+<td>16</td>
+</tr>
+<tr>
+<td>基本</td>
+<td>(3)</td>
+<td>场地内随机放 3 个包裹；发现包裹时机载 LED 闪烁，并把“方格代码 + 包裹编号”实时发到地面站显示、保存</td>
+<td>18</td>
+</tr>
+<tr>
+<td>基本</td>
+<td>(4)</td>
+<td>巡查完成后返航，降落在起降区，几何中心偏差 ≤10cm</td>
+<td>10</td>
+</tr>
+<tr>
+<td>发挥</td>
+<td>(1)</td>
+<td>地面站输入一个包裹编号，无人机起飞后直接飞往该包裹，降至 50cm 悬停 3s，投放 ≥10g 软质标签包，落点在以码中心为圆心、半径 15cm 的圆内，然后返航降落</td>
+<td>20</td>
+</tr>
+<tr>
+<td>发挥</td>
+<td>(2)</td>
+<td>投放后把包裹坐标发给地面小车（4 轮，主控须为 TI MSPM0），小车从车库出发，不压禁飞区，开到包裹 30cm 内停车亮灯，≤40s</td>
+<td>15</td>
+</tr>
+<tr>
+<td>发挥</td>
+<td>(3)</td>
+<td>现场抽一个飞行动作（如绕某格画圆、飞正方形、按序访问 3 个方格），20 分钟内编程调试完成</td>
+<td>10</td>
+</tr>
+<tr>
+<td>发挥</td>
+<td>(4)</td>
+<td>其他</td>
+<td>5</td>
+</tr>
+<tr>
+<td>报告</td>
+<td></td>
+<td>方案 3、设计与计算 5、电路与程序 7、测试 3、规范 2</td>
+<td>20</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>三、说明</strong></p>
+<ul>
+<li>无人机轴距 ≤45cm，桨叶全防护；一键起飞后全程不得人为干预；测试中途不得换电池；触地 5s 不能恢复判失败。</li>
+<li>地面站须含 MCU、≥3.5 英寸屏和按键，不得使用 PC 和通用键盘。</li>
+<li>无人机以外不得有摄像头；场地内不得加任何标识；场地上边和右边各有一条 1.8cm 宽黑色标志线。</li>
+<li>现场光照不保证均匀，参赛队不得提出光照要求。</li>
+</ul>
+<hr />
+<h2>完整解题方案</h2>
+<h3>1. 拿分策略</h3>
+<p>先保底，再冲高：<strong>(1)(2)(4) 共 32 分 → (3) 18 分 → 发挥 (1) 20 分 → 发挥 (3) 10 分 → 发挥 (2) 15 分</strong>。发挥 (2) 需要一整辆 MSPM0 小车，放最后；如果队伍里有人主攻小车方向，可以和飞机并行做。</p>
+<h3>2. 系统框图</h3>
+<div class="code"><button class="cp" type="button">复制</button><pre><code>                    ┌──────────── 无人机 ────────────┐
+  光流+TOF ──UART──▶│  飞控（姿态/速度/位置环）        │──PWM/DShot──▶ 4×电调/电机
+                    │        ▲  目标速度/位置          │
+                    │        │UART                    │
+  MaixCam(下视) ─UART▶  ESP32 任务机（状态机、航线、   │──GPIO──▶ 激光笔 / LED / 投放舵机
+  AprilTag 检测     │      对准、通信）               │
+                    └───────────│ESP-NOW─────────────┘
+                                ▼
+       地面站：ESP32 + 3.5~7 寸串口屏 + 按键（设禁飞区、规划并显示航线、显示/保存包裹）
+                                │ESP-NOW（ESP32-C3 透传给 MSPM0 的 UART）
+                                ▼
+       地面小车：MSPM0 + 编码器电机 + 陀螺仪（栅格路径 + 里程计）
+</code></pre></div>
+<p>这个结构的好处：<strong>飞控只管飞，任务逻辑全部在 ESP32 任务机上</strong>。你已经熟悉 ESP32 和 ESP-NOW（项目里的 <code>firmware/common/protocol.h</code>），任务机和地面站几乎是现成的。</p>
+<h3>3. 硬件选型</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>部件</th>
+<th>比赛版（推荐）</th>
+<th>学习版（用你现有的东西练）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>机架</td>
+<td>330–380mm 轴距，带全包桨保护</td>
+<td>琛光 E1 Mini（118mm，PCB 机架）</td>
+</tr>
+<tr>
+<td>飞控</td>
+<td>成熟开源飞控（电赛常用的国产开源飞控套件，或 PX4/ArduPilot 飞控）</td>
+<td>你的 ESP32 自写飞控</td>
+</tr>
+<tr>
+<td>动力</td>
+<td>无刷电机 + 电调 + 3S/4S 电池</td>
+<td>8520 空心杯 + 1S</td>
+</tr>
+<tr>
+<td>定位</td>
+<td>光流 + TOF 一体模块；预算够加 2D 激光雷达</td>
+<td>PMW3901 光流 + VL53L1X</td>
+</tr>
+<tr>
+<td>视觉</td>
+<td>MaixCam 或 K230 下视</td>
+<td>先在桌面上用 MaixCam 练识别</td>
+</tr>
+<tr>
+<td>任务机</td>
+<td>ESP32（DevKit）</td>
+<td>同一块 ESP32</td>
+</tr>
+<tr>
+<td>地面站</td>
+<td>ESP32 + 串口屏 + 4 个按键</td>
+<td>你自制的遥控器板（ESP32 + 屏 + 按键）</td>
+</tr>
+<tr>
+<td>投放</td>
+<td>9g 舵机拉销 / 小电磁铁</td>
+<td>桌面上单独练</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么比赛版不用自写飞控</strong>：电赛只给 4 天，飞控稳定性是一切的前提。自写飞控适合学习和写进报告做亮点，但比赛用成熟飞控能把时间都花在任务上。你在 E1 Mini 上练会的定高、定点、状态机，换到成熟飞控上思路完全一样。</p>
+<h3>4. 坐标系</h3>
+<ul>
+<li>原点取起降区所在角，x 向右，y 向上，单位 cm。</li>
+<li>方格 AiBj 的中心：<code>x = (i - 0.5) × 50</code>，<code>y = (j - 0.5) × 50</code>。</li>
+<li>光流积分得到相对位置；<strong>飞过上边/右边的黑色标志线时，用视觉检测到的线位置修正 y/x 坐标</strong>，消除累积漂移。</li>
+<li>发现包裹后，AprilTag 本身也成了已知位置的地标，回来投放时可以用它精确对准。</li>
+</ul>
+<h3>5. 航线规划（地面站完成）</h3>
+<p>思路：先按蛇形顺序列出所有非禁飞方格，再用 BFS 在“非禁飞方格”上求相邻两格之间的最短路，拼起来就是不经过禁飞区的完整航线。</p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-python">from collections import deque
+W, H = 8, 6
+def plan(nofly):                      # nofly: {(i, j), ...}，i 1..8，j 1..6
+    order = []
+    for j in range(1, H + 1):         # 蛇形：奇数行从左到右，偶数行从右到左
+        row = range(1, W + 1) if j % 2 else range(W, 0, -1)
+        order += [(i, j) for i in row if (i, j) not in nofly]
+    def bfs(a, b):                    # 只走非禁飞格的最短路
+        prev, q = {a: None}, deque([a])
+        while q:
+            c = q.popleft()
+            if c == b: break
+            for d in ((1,0),(-1,0),(0,1),(0,-1)):
+                n = (c[0]+d[0], c[1]+d[1])
+                if 1 &lt;= n[0] &lt;= W and 1 &lt;= n[1] &lt;= H and n not in nofly and n not in prev:
+                    prev[n] = c; q.append(n)
+        path, c = [], b
+        while c != a: path.append(c); c = prev[c]
+        return path[::-1]
+    route = [order[0]]
+    for nxt in order[1:]:
+        route += bfs(route[-1], nxt)
+    return route                       # 起降格 → … → 最后一格，再加返航段
+</code></pre></div>
+<p>在 MCU 上用 C 实现也只有几十行。48 格减 2 格禁飞，航线约 46–50 格 × 50cm ≈ 25m，以 0.4m/s 巡航约 60s，加上转弯和识别停顿，远低于 240s 限制，<strong>时间余量留给识别确认和修正</strong>。</p>
+<h3>6. 视觉（MaixCam 下视）</h3>
+<ul>
+<li>每帧找 AprilTag，得到 tag 编号和像素中心 (u, v)。</li>
+<li>像素偏差换算成地面距离：<code>dx = (u - cx) × h / fx</code>，<code>dy = (v - cy) × h / fy</code>（h 是 TOF 高度，fx/fy 是相机标定得到的焦距像素值，cx/cy 是图像中心）。</li>
+<li><strong>连续 3 帧都识别到同一个编号才算发现</strong>，防误检；用编号去重，每个包裹只上报一次。</li>
+<li>包裹世界坐标 = 飞机当前位置 + (dx, dy)，再换算成方格代码。</li>
+<li>光照不稳时：关自动曝光，固定一个偏暗的曝光值，AprilTag 黑白对比强，很稳。</li>
+</ul>
+<h3>7. 控制</h3>
+<ul>
+<li>三层串级：<strong>位置环（P 或 PI，20–50Hz）→ 速度环（光流速度，50–100Hz）→ 飞控姿态环</strong>。</li>
+<li>到点判据：位置误差 &lt;8cm 且持续 0.3s。</li>
+<li>投放对准：降到 50cm 后切换成“视觉直接对准”——用 tag 像素偏差做位置环输入，误差 &lt;3cm 并持续 1s 再放；放完立刻爬升，避免桨风把包吹偏。</li>
+<li>降落：最后 30cm 降低下降速度，触地检测（TOF &lt;5cm 且油门已很低）后停桨。</li>
+</ul>
+<h3>8. 通信协议（ESP-NOW）</h3>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-c">typedef struct __attribute__((packed)) {
+    uint8_t  type;    // 1=位置心跳 2=发现包裹 3=任务指令 4=确认ACK 5=给小车的目标
+    uint8_t  seq;     // 序号，用于去重和确认
+    uint8_t  grid_i, grid_j;
+    uint8_t  tag_id;
+    int16_t  x_cm, y_cm;
+    uint16_t t_ds;    // 起飞后时间，单位 0.1s
+} MissionMsg;
+</code></pre></div>
+<ul>
+<li>位置心跳每秒 5 次，丢了无所谓；<strong>“发现包裹”和“给小车的目标”必须等 ACK，没收到就 100ms 重发</strong>，最多 10 次。</li>
+<li>地面站收到后：屏幕上的方格图标亮起、写入列表、存 Flash（题目要求“保存并可调出”）。</li>
+</ul>
+<h3>9. 地面小车（发挥 2）</h3>
+<ul>
+<li>MSPM0G3507 + 编码器电机 + MPU6050（或 JY61P）陀螺仪；无线用一块 ESP32-C3 收 ESP-NOW 再转 UART 给 MSPM0。</li>
+<li>地面没有引导线，靠<strong>编码器 + 陀螺仪里程计</strong>：直行用陀螺仪航向保持，转弯用陀螺仪转到 90° 的倍数。</li>
+<li>路径：同样用方格 BFS，避开禁飞格，只走“直行 n 格 + 转 90°”的组合，误差最小。</li>
+<li>停车：到达包裹所在格的相邻格中心，距包裹 ≤30cm，亮灯。</li>
+</ul>
+<h3>10. 现场编程（发挥 3）</h3>
+<p>提前写好动作库，并把任务做成<strong>“指令表”</strong>，现场只改表：</p>
+<div class="code"><button class="cp" type="button">复制</button><pre><code class="language-c">Step prog[] = {
+    {TAKEOFF, 100},          // 起飞到 100cm
+    {GOTO_GRID, 4, 3},       // 飞到 A4B3
+    {CIRCLE, 50, 1},         // 以当前点为圆心，半径 50cm，画 1 圈
+    {GOTO_GRID, 1, 1},
+    {LAND, 0},
+};
+</code></pre></div>
+<p>赛前准备好 5 种常见动作：直线、正方形、画圆、按序访问方格、绕点旋转（偏航）。</p>
+<h3>11. 4 天时间安排（针对本题）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>时间</th>
+<th>飞机（控制）</th>
+<th>硬件</th>
+<th>视觉 + 地面站 + 报告</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 天</td>
+<td>坐标系、goto、到点判据</td>
+<td>激光笔、LED、投放机构装机</td>
+<td>AprilTag 识别 + 像素换算</td>
+</tr>
+<tr>
+<td>第 2 天</td>
+<td>航线跟踪，跑通基本 (2)(4)</td>
+<td>地面站硬件、小车底盘</td>
+<td>航线规划 + 地面站界面，跑通 (1)(3)</td>
+</tr>
+<tr>
+<td>第 3 天</td>
+<td>投放对准，跑通发挥 (1)；动作库</td>
+<td>小车里程计</td>
+<td>小车通信与路径；开始写报告</td>
+</tr>
+<tr>
+<td>第 4 天</td>
+<td>冻结参数、反复全流程测试</td>
+<td>整理线、贴标签</td>
+<td>报告终稿</td>
+</tr>
+</tbody>
+</table></div>
+<h3>12. 风险清单</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>风险</th>
+<th>预防</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>光流在纯色地面失效</td>
+<td>提前在类似哑光喷绘布上测；准备标志线修正；预算够上激光雷达</td>
+</tr>
+<tr>
+<td>电池后半程推力不足</td>
+<td>油门电压补偿；用大一号的电池；每次测试前充满</td>
+</tr>
+<tr>
+<td>投放被桨风吹偏</td>
+<td>降低高度、悬停稳定 1s 后再放、用重一点的软包（20g）</td>
+</tr>
+<tr>
+<td>通信丢包</td>
+<td>关键消息 ACK + 重发；地面站显示最后收到时间</td>
+</tr>
+<tr>
+<td>识别误检</td>
+<td>3 帧确认 + 编号去重</td>
+</tr>
+<tr>
+<td>激光不垂直导致“漏扫”</td>
+<td>可调支架 + 水平仪校准</td>
+</tr>
+</tbody>
+</table></div>
+<h3>13. 现在就能用你项目里的东西练</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>练什么</th>
+<th>用什么</th>
+<th>怎么练</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>位置环调参</td>
+<td><code>sim/quadsim.py</code></td>
+<td>在仿真里给四轴加一个位置环（位置 → 期望角度），看阶跃响应</td>
+</tr>
+<tr>
+<td>任务状态机</td>
+<td><code>sim3d/</code>（固件编译成网页的 3D 模拟器）</td>
+<td>在模拟器里加一个“自动任务”模式，跑蛇形航线，不用担心炸机</td>
+</tr>
+<tr>
+<td>定高、定点</td>
+<td>E1 Mini + VL53L1X + PMW3901</td>
+<td>先定高，再定点，最后 goto</td>
+</tr>
+<tr>
+<td>地面站 + 通信</td>
+<td>自制遥控器板 + <code>protocol.h</code></td>
+<td>把遥控器改成地面站：按键选方格、屏上画航线、收飞机消息</td>
+</tr>
+<tr>
+<td>航线规划</td>
+<td>上面的 Python 代码</td>
+<td>先在电脑上跑通，再移植成 C</td>
+</tr>
+</tbody>
+</table></div>
+</div></section>
+
+<section class="band" id="road"><div class="wrap">
+<h2>训练路线：先飞起来，寒假练控制，春天练视觉，五月上电赛机</h2>
+<p class="sub">按每周投入估算，期末考试周自动减量。每个阶段都有可验收的小项目，做不到验收标准就别急着进下一阶段。</p>
+<div class="gantt"><div class="gm"><div class="nm"></div><div><div class="mo" id="mo"></div></div></div><div id="gt"></div></div>
+<div class="ph" id="ph"></div>
+</div></section>
+
+<section class="band" id="res"><div class="wrap prose">
+<h2>预算与学习资源</h2>
+<h2>预算（参考，以实际价格为准）</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>约</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LP-MSPM0G3507 开发板</td>
+<td>60–120 元</td>
+<td>TI 官方 LaunchPad，国内也有兼容板</td>
+</tr>
+<tr>
+<td>OpenMV4 H7 Plus</td>
+<td>400–550 元</td>
+<td>国内代理有售</td>
+</tr>
+<tr>
+<td>MaixCam 或 K230 开发板</td>
+<td>200–400 元</td>
+<td>二选一即可，能跑 YOLO</td>
+</tr>
+<tr>
+<td>编码器电机小车底盘 + 驱动 + 灰度 + 陀螺仪</td>
+<td>200–400 元</td>
+<td></td>
+</tr>
+<tr>
+<td>舵机云台 / 步进云台</td>
+<td>80–300 元</td>
+<td></td>
+</tr>
+<tr>
+<td>电赛级四轴（开源飞控套件 + 光流 TOF + 电池充电器）</td>
+<td>1500–4000 元</td>
+<td>差别主要在飞控和定位方案</td>
+</tr>
+<tr>
+<td>激光雷达（可选）</td>
+<td>几百到上千元</td>
+<td></td>
+</tr>
+<tr>
+<td>电池、桨、杂项、3D 打印耗材</td>
+<td>300–500 元</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>省钱建议</strong>：很多学校的电赛基地/实验室会给参赛队提供器材和经费，<strong>尽早联系学院的电赛指导老师</strong>，往往能借到四轴、示波器和开发板；三人队伍的器材也可以分摊。</p>
+<h2>学习资源</h2>
+<p><strong>官方与真题</strong></p>
+<ul>
+<li>全国大学生电子设计竞赛官网历届试题：<a href="https://nuedc.org/problems/">https://nuedc.org/problems/</a>（本页国赛题面都来自这里）</li>
+<li>全国大学生电子设计竞赛培训网：<a href="https://www.nuedc-training.com.cn/">https://www.nuedc-training.com.cn/</a></li>
+<li>历年赛题汇总（GitHub CCBP/NUEDC_Topic，含省赛）：<a href="https://github.com/CCBP/NUEDC_Topic">https://github.com/CCBP/NUEDC_Topic</a></li>
+</ul>
+<p><strong>MCU</strong></p>
+<ul>
+<li>TI MSPM0 官方：LP-MSPM0G3507 LaunchPad 页面、MSPM0 SDK 例程、SysConfig 图形化配置</li>
+<li>STM32：B 站“江协科技 STM32 入门教程”很适合零基础；正点原子、野火的开发板资料</li>
+</ul>
+<p><strong>视觉</strong></p>
+<ul>
+<li>OpenMV 中文教程（星瞳科技）：<a href="https://book.openmv.cc/">https://book.openmv.cc/</a></li>
+<li>MaixCam / MaixPy 文档：<a href="https://wiki.sipeed.com/maixpy/">https://wiki.sipeed.com/maixpy/</a></li>
+<li>嘉楠 CanMV K230 官方文档与例程</li>
+</ul>
+<p><strong>飞控</strong></p>
+<ul>
+<li>你项目里的 <code>docs/01</code>（自写飞控原理）、<code>sim/</code>（PID 仿真）、<code>sim3d/</code>（3D 模拟器）</li>
+<li>乐鑫 ESP-Drone 文档、Bitcraze Crazyflie 固件：小型四轴飞控的教科书</li>
+<li>PX4 文档 <a href="https://docs.px4.io/">https://docs.px4.io/</a>、ArduPilot 文档 <a href="https://ardupilot.org/">https://ardupilot.org/</a>：位置控制、光流、EKF 的原理讲得很全</li>
+<li>你选的电赛开源飞控套件的官方教程（不同厂家接口不同，以其文档为准）</li>
+</ul>
+<p><strong>书</strong></p>
+<ul>
+<li>《自动控制原理》（任一本教材）：PID、根轨迹、频域分析</li>
+<li>黄智伟等编的电赛系列培训教材：报告写法和常用电路</li>
+</ul>
+</div></section>
+<footer><div class="wrap">整理于 2026 年 12 月 1 日。原题以全国大学生电子设计竞赛官网为准；价格、比赛日期以实际为准。配套 Markdown：drone/docs/13_电赛控制类真题与训练计划.md</div></footer>
+
+<script>
+{
+const P=[{"id": "2017C", "year": 2017, "lv": "国赛", "title": "四旋翼自主飞行器探测跟踪系统", "grp": "本科", "kind": "飞行器", "depth": "full", "src": "https://nuedc.org/problems/2017_C%E9%A2%98_%E5%9B%9B%E6%97%8B%E7%BF%BC%E8%87%AA%E4%B8%BB%E9%A3%9E%E8%A1%8C%E5%99%A8%E6%8E%A2%E6%B5%8B%E8%B7%9F%E8%B8%AA%E7%B3%BB%E7%BB%9F.pdf", "task": "四旋翼（机身下装激光笔）+ 一辆遥控小车当信标。飞机一键起飞，找到小车并全程跟随，激光点照到小车或其路径即算跟随。", "basic": [["A区一键起飞，≥1m 悬停 5s，原地降落，悬停时激光落在 A 区内", 20], ["手持飞机靠近小车，0.5~1.5m 时两者都声光提示", 10], ["飞到位置 8 的小车上方悬停 5s，择地降落，≤30s", 20]], "adv": [["小车遥控从 8 开到 2，飞机全程跟随，≤30s", 15], ["小车依次途经抽签的 4 个位置，飞机保持 0.5~1.5m 跟随，≤90s", 30], ["其他", 5]], "rules": "飞机不得遥控、起飞后不得干预；除飞控板和单一摄像模块外须用组委会下发的 RX23T 板；外形含防撞圈 ≤50cm；白色地面不得加任何标识；全程只能换一次电池；触地 5s 不能恢复判失败。", "keys": ["一键起飞与定高悬停", "视觉找小车（颜色/形状标记）", "相对位置跟随控制", "近距检测（超声/红外/RSSI）", "指定 MCU 的约束"], "chain": "摄像头(向下) → 识别小车色块 → 像素偏差 → 位置环 PID → 飞控姿态给定；TOF/超声 → 定高环；小车上加声光+近距传感器", "hw": ["飞控：匿名/无名类开源飞控 或 STM32 自写飞控", "定高：超声 US-100 / 激光 TOF（当年多用超声）", "视觉：OpenMV3/4 下视", "小车：任意遥控车，车顶贴大面积色块方便识别", "近距：小车与飞机各自用超声或红外对管"], "algo": ["光流或视觉位置环：像素偏差×高度 换算成米再进 PID，否则高度一变增益就变", "跟随时用小车速度前馈（对色块中心做差分）降低滞后", "丢目标策略：保持原地悬停 + 缓慢升高扩大视野"], "pit": ["白色地面没有纹理，光流容易失效漂移", "小车跑太快，摄像头视场丢目标", "悬停激光点打出 A 区：定点没做好", "换电池次数限制：电池容量要够一次跑完"], "cmp": [["纯视觉跟随（OpenMV 下视）", "成本低、实现快", "受光照影响，高度变化时增益要换算"], ["光流定点 + 视觉跟随", "悬停稳，跟随平滑", "白地面光流质量差，要选低纹理也能工作的模块"], ["UWB 测距跟随", "不怕光照", "只有距离没有方位，需多基站，当年成本高"]], "mine": "你的 ESP32 飞控已有自稳+姿态环，这题需要再加『定高 + 定点（位置环）+ 视觉』三层。最小训练：E1 Mini 上加 VL53L1X 定高。"}, {"id": "2017B", "year": 2017, "lv": "国赛", "title": "滚球控制系统（板球）", "grp": "本科", "kind": "板球/平衡", "depth": "full", "src": "https://nuedc.org/problems/2017_B%E9%A2%98_%E6%BB%9A%E7%90%83%E6%8E%A7%E5%88%B6%E7%B3%BB%E7%BB%9F.pdf", "task": "65cm 见方平板上 9 个圆形区域（中心距 20cm），倾斜平板让 ≤2.5cm 小球按要求进入/停留/绕行，并计时显示。", "basic": [["小球在区域 2 停留 ≥5s", 10], ["15s 内 1→5 并停 ≥2s", 10], ["1→4 停 2s→5 停 2s，总 ≤20s", 15], ["30s 内 1→9 停 ≥2s", 15]], "adv": [["40s 内 1→2→6→9 并停 2s", 15], ["键盘设 A/B/C/D 四个区域，40s 内依次经过", 15], ["从 4 出发绕区域 5 ≥3 周（不进 5），再停 9", 10], ["其他", 10]], "rules": "执行机构与支撑结构须自制、不能用商品化产品；平板材质限木/金属/有机玻璃/硬塑料，不得敷设其他材料；小球只受重力、支撑力、摩擦力；滑出平板判失败。", "keys": ["小球位置检测（摄像头/电阻屏）", "两轴舵机/步进机构", "串级 PID（位置→速度）", "轨迹规划：路径点 + 圆轨迹", "键盘输入与状态机"], "chain": "顶置摄像头 → 小球坐标(x,y) → 位置环 PID(外) → 期望速度 → 速度环(内) → 板倾角 → 两路舵机", "hw": ["主控：STM32F1/F4", "检测：OpenMV 顶置（最常见），或电阻触摸屏做平板（精度高但要防抖）", "执行：两个数字舵机（MG996R/DS3218 级）+ 连杆，或万向节中心支撑", "显示：OLED/LCD + 矩阵键盘"], "algo": ["X/Y 两轴解耦，各自一套 PID", "微分项用小球速度（坐标差分+低通），不要对误差直接差分", "绕圈：目标点沿圆轨迹匀速移动（参数 θ(t)），而不是给固定点", "进区域判定加滞回，避免抖进抖出"], "pit": ["舵机虚位/齿隙导致小球在目标附近来回振荡", "摄像头帧率低（<30fps）导致 D 项滞后", "平板不水平校准，零点偏差", "路径直线经过非指定区域被扣分：路径点要绕开"], "cmp": [["OpenMV + 舵机", "最常见，调试直观", "帧率和延迟限制带宽"], ["电阻触摸屏 + 舵机", "采样快、精度高", "要处理接触不良、噪声，平板材质受限"], ["步进电机 + 摄像头", "无齿隙、定位准", "丢步风险，驱动更复杂"]], "mine": "这是练『串级 PID』最便宜的题：两个舵机 + 一块板 + OpenMV，和飞控里『角度环→角速度环』是同一个结构。"}, {"id": "2019B", "year": 2019, "lv": "国赛", "title": "巡线机器人（四旋翼）", "grp": "本科", "kind": "飞行器", "depth": "full", "src": "https://nuedc.org/problems/2019_B%E9%A2%98_%E5%B7%A1%E7%BA%BF%E6%9C%BA%E5%99%A8%E4%BA%BA.pdf", "task": "四旋翼沿电力线缆巡检：起飞→杆塔 A→沿线→绕杆塔 B→沿线→回 A→降落；发现黄色异物声光提示，拍条形码/二维码存 SD 卡，事后在显示装置上显示。", "basic": [["1m 定高绕杆巡检全流程，激光轨迹落在虚线框内", 30], ["全程 ≤150s，越快越好", 10], ["距异物 ≤30cm 时声或光提示", 10]], "adv": [["拍异物条形码存 SD 卡，事后显示且手机可识别", 5], ["拍杆塔 B 二维码同上", 5], ["每个码拍照 ≤3 张", 5], ["一个旋翼轴下挂 100g 配重，1m 悬停 10s，摆动 ≤±25cm", 10], ["现场抽一个飞行动作，30 分钟内编程调试完成", 20], ["其他", 5]], "rules": "轴距 ≤420mm，桨叶全防护；不得有无线通信和遥控；除机械件、飞控（电调）和摄像模块外其他功能要自主设计；起飞后不得干预；地面可铺灰白条纹纸。", "keys": ["黑色细线（≤5mm）视觉跟踪", "绕杆（圆周飞行）", "偏心配重下的姿态控制（积分项）", "拍照存储与显示", "现场编程：需要航点/动作的参数化接口"], "chain": "前视/下视摄像头 → 线缆角度+偏移 → 横向位置环 + 偏航环；TOF 定高；光流定点；状态机串起整个流程", "hw": ["飞控：开源飞控（匿名/无名/PX4）+ 上位 MCU 或 OpenMV 做任务", "定位：光流 + TOF（灰白条纹地面就是给光流用的纹理）", "视觉：OpenMV（巡线+条码+二维码都能做）", "存储/显示：SD 卡 + TFT 屏"], "algo": ["细线识别：二值化后 get_regression 拟合直线，得到角度和截距", "绕杆：以杆为圆心，切向速度恒定 + 径向距离 PID", "配重：积分项抵消恒定力矩，积分限幅要放开一些", "现场编程：提前写好 takeoff(h)/goto(x,y)/yaw(θ)/land() 的动作库"], "pit": ["细黑线在高处像素很少，二值化阈值不稳", "绕杆时杆遮挡视野", "现场编程没有动作库，30 分钟写不完", "配重导致起飞瞬间侧翻"], "cmp": [["OpenMV 一体完成识别+拍照", "硬件简单", "算力紧张，多任务切换要小心"], ["树莓派/香橙派 + 摄像头", "算力足，OpenCV 生态好", "功耗重量大，启动慢"]], "mine": "『现场编程』是这类题的隐藏大分（20 分）。你写飞控时就把起飞/定点/移动/降落做成函数，正好对应。"}, {"id": "2019H", "year": 2019, "lv": "国赛", "title": "模拟电磁曲射炮", "grp": "本科", "kind": "云台/瞄准", "depth": "full", "src": "https://nuedc.org/problems/2019_H%E9%A2%98_%E6%A8%A1%E6%8B%9F%E7%94%B5%E7%A3%81%E6%9B%B2%E5%B0%84%E7%82%AE.pdf", "task": "自制电磁炮，水平方位和仰角电动可调，自动搜索引导标识并击中环形靶（外径 50cm，10 环）。", "basic": [["能射出弹丸", 10], ["输入距离 d（200~300cm），落点偏差 ≤50cm", 10], ["输入 d 和偏角 a（|a|≤30°），一键自动瞄准射击，按环数计分", 30]], "adv": [["靶放任意位置，一键自动搜寻并击靶，≤30s", 20], ["炮管在 -30°~30° 往复转动不停顿，10s 内完成发射，按环数计分", 20], ["其他", 10]], "rules": "炮管 ≤20cm，口径 10~15mm，射高 ≤200cm；直流稳压电源供电，可用电容储能；须搭防护棚，戴护目镜和安全帽。", "keys": ["线圈储能与放电（Boost 升压充电容）", "弹道标定：距离→仰角查表", "视觉找红色引导圆", "运动中发射（时机预测）"], "chain": "摄像头 → 红色圆板方位 → 水平舵机/步进对准；距离 d → 查标定表 → 仰角；升压模块充电容 → 可控硅/IGBT 放电 → 线圈", "hw": ["升压：ZVS 或 Boost 模块把 12V 升到 100~300V 给电容充电", "开关：可控硅 / IGBT", "云台：两个舵机或步进", "视觉：OpenMV"], "algo": ["实测标定 距离-仰角 表格 + 线性插值，比理论弹道靠谱", "往复扫描发射：提前量 = 角速度 × 发射延迟"], "pit": ["电容电压不一致导致射程漂移：要稳压充电到固定电压", "高压安全"], "cmp": [["理论抛物线计算", "报告好写", "空气阻力、线圈效率难建模"], ["实测标定查表", "命中率高", "需要大量试射数据"]], "mine": "高压方向和飞行器关系不大，但『视觉对准 + 云台 + 标定查表』的套路在 2023E、2025E 都能复用。"}, {"id": "2021G", "year": 2021, "lv": "国赛", "title": "植保飞行器", "grp": "本科", "kind": "飞行器", "depth": "full", "src": "https://nuedc.org/problems/2021_G%E9%A2%98_%E6%A4%8D%E4%BF%9D%E9%A3%9E%E8%A1%8C%E5%99%A8.pdf", "task": "400×500cm 作业区分成 50cm 方块（1~28 号），飞机用向下激光笔闪烁模拟『撒药』，绿色区块全覆盖、不漏不重，灰色区块不能撒。", "basic": [["从起降点垂直起飞到 150±10cm", 5], ["找到起始区块 A 开始播撒", 5], ["360s 内完成全部绿色区块全覆盖播撒", 30], ["降落在起降点，偏差 ≤±10cm", 10]], "adv": [["任意 3~4 个连续绿块改成灰色，重新完成 1~3", 20], ["识别黑色杆塔上环形条形码的 4 位数，LED 闪烁显示", 2], ["以数字×10cm 为半径在圆周上降落", 8], ["现场抽题 30 分钟编程调试并飞行", 15], ["其他", 5]], "rules": "轴距 ≤45cm，桨叶全防护；激光笔垂直向下；起飞后不得干预；播撒区 RGB(150,250,150)、非播撒区 RGB(240,240,240)，颜色可能有偏差，光照不保证均匀；上侧和右侧有 0.5cm 黑色标志线。", "keys": ["室内定点定位（光流/激光雷达）", "覆盖路径规划（蛇形）", "颜色分类：淡绿 vs 浅灰（对比度很低！）", "条形码识别", "精确降落"], "chain": "定位(光流+TOF 或 激光雷达 SLAM) → 航点序列 → 位置环 → 飞控；下视摄像头 → 当前方块颜色 → 决定激光闪烁；状态机控制全流程", "hw": ["飞控：匿名/无名开源飞控，或 PX4/ArduPilot", "定位：光流 LC302 / UP-FLOW + TOF；高配：2D 激光雷达", "视觉：OpenMV4 H7 / K210", "条码：OpenMV find_barcodes"], "algo": ["蛇形扫描路径：按行走，每格中心停留 0.3~0.5s 闪烁", "颜色判断用 LAB 的 a 通道（绿色 a<0）而不是 RGB", "黑色标志线用来修正光流累计误差", "现场编程：动作库 + 航点表"], "pit": ["淡绿和浅灰在 LAB 中也很接近，现场光照一变就误判", "光流累积漂移，后几行偏一格", "闪烁次数控制不好（>3 次算重复播撒）", "360s 超时不记成绩"], "cmp": [["光流 + TOF", "便宜、轻", "会漂，需要标志线修正"], ["2D 激光雷达 + SLAM", "定位准、不漂", "贵、重，要机载电脑"], ["视觉数格子", "不需额外传感器", "依赖颜色/网格线，光照敏感"]], "mine": "『方格地图 + 激光笔 + 覆盖航线』在 2023G、2025H 又出现了，这题是飞行器方向的必练母题。"}, {"id": "2021F", "year": 2021, "lv": "国赛", "title": "智能送药小车", "grp": "本科", "kind": "小车", "depth": "full", "src": "https://nuedc.org/problems/2021_F%E9%A2%98_%E6%99%BA%E8%83%BD%E9%80%81%E8%8D%AF%E5%B0%8F%E8%BD%A6.pdf", "task": "在医院走廊地图上，小车识别病房号（数字），装 200g 药后自动送到病房，卸药后返回；发挥部分双车协同。", "basic": [["送近端病房并返回，各 <20s", 12], ["送中部病房并返回，各 <20s", 18], ["送远端病房并返回，各 <20s", 20]], "adv": [["双车送同一中部病房：小车 2 中途等待、被小车 1 同步放行，≤60s", 23], ["双车到不同远端病房送取药，小车 1 发指令给小车 2，≤60s", 21], ["其他", 6]], "rules": "尺寸 ≤25×20×25cm；不能用履带和麦克纳姆轮；车间可无线通信，外界不得有附加装置；投影连续压黑线 >30cm 或整车越线计 0 分；走廊不得错车超车。", "keys": ["循迹（红线）", "数字识别（字模已给）", "路口计数与转向记忆", "载重检测（压力/光电）", "双车通信与协同"], "chain": "摄像头/灰度 → 红线偏差 → 转向 PID；编码器 → 速度环；摄像头 → 数字识别 → 目标路口；压力传感器 → 装卸药；蓝牙/2.4G → 车间同步", "hw": ["主控：STM32F4 / TI MSP432（当年 TI 杯常用）", "循迹：OpenMV 看红线 或 8 路灰度", "数字识别：OpenMV 模板匹配 / K210 训练模型", "电机：带编码器的 MG513/MG310 + TB6612", "通信：HC-05 蓝牙 / nRF24L01"], "algo": ["记录去程的转向序列，返程按反序执行", "路口检测：横向白/红像素突增", "数字识别：K210 YOLO 或 OpenMV 多模板匹配，识别后取多帧投票", "掉头：编码器计数原地转 180°"], "pit": ["数字纸有角度和远近变化，模板匹配失败", "路口误判导致走错病房", "20s 时间太紧，速度和稳定性要平衡", "双车协同时序乱：用明确的状态机和握手"], "cmp": [["OpenMV 单摄像头（循迹+识别）", "硬件少", "算力分时，识别时要停车"], ["灰度循迹 + K210 识别", "循迹快，识别准", "两套系统"], ["双摄像头", "前视识别、下视循迹分开", "重量和功耗增加"]], "mine": "和飞控无关但最能练『状态机 + 识别 + 运动控制』的整合，也是近年 MSPM0 小车题的前身。"}, {"id": "2023E", "year": 2023, "lv": "国赛", "title": "运动目标控制与自动追踪系统", "grp": "本科", "kind": "云台/瞄准", "depth": "full", "src": "https://nuedc.org/problems/2023_E%E9%A2%98_%E8%BF%90%E5%8A%A8%E7%9B%AE%E6%A0%87%E6%8E%A7%E5%88%B6%E4%B8%8E%E8%87%AA%E5%8A%A8%E8%BF%BD%E8%B8%AA%E7%B3%BB%E7%BB%9F.pdf", "task": "两套二维云台各带一支激光笔：红光斑在 1m 外白屏上按要求移动（复位、沿边线、沿 A4 胶带框），绿光斑自动追踪红光斑。两套系统独立、不能通信。", "basic": [["红光斑回原点，误差 ≤2cm", 10], ["30s 内沿 50cm 正方形边线顺时针走一周，偏差 ≤2cm", 10], ["30s 内沿 A4 黑胶带框走一周", 15], ["A4 框任意位置、任意旋转角度，同上", 15]], "adv": [["一键启动，绿光斑 2s 内追上红光斑，距离 ≤3cm，声光提示", 10], ["红光斑沿 A4 框运动时绿光斑全程追踪，>3cm 每次扣 2 分", 35], ["其他", 5]], "rules": "红绿两套系统必须独立，不得任何形式通信；屏幕上不得放电子元件；不得用台式机或笔记本；两套都要暂停键。", "keys": ["矩形框检测与四角点提取（含旋转）", "像素坐标→云台角度映射（标定）", "光斑检测（红/绿分离）", "视觉伺服追踪", "步进/舵机精度（0.05° 级）"], "chain": "红：摄像头 → 找 A4 框四角 → 插值出路径点 → 角度映射 → 云台；绿：摄像头 → 找红、绿两光斑 → 像素误差 → PID → 云台增量", "hw": ["视觉：OpenMV4 / K210 / MaixCam", "执行：42 步进 + 闭环驱动（如张大头 Emm42）或高精度总线舵机", "主控：STM32 / MSPM0", "激光：红/绿点激光模组，光斑 <1cm"], "algo": ["屏幕平面与云台角度近似线性：用四角标定做双线性映射", "A4 框：find_rects 后取内外框中线作为路径", "追踪用『两光斑像素差』直接做误差，不需要绝对标定", "降低摄像头曝光，激光点会变成唯一的亮点"], "pit": ["普通舵机分辨率太低（≈0.3°），1m 处对应 5mm 抖动", "摄像头自动曝光让激光点过曝成白色，红绿分不开", "黑胶带反光导致矩形检测断裂", "追踪滞后：要加前馈或预测"], "cmp": [["舵机云台", "便宜、控制简单", "分辨率和死区大，追踪抖"], ["步进电机云台", "分辨率高（细分后 0.01°级）", "要防丢步，速度受限"], ["无刷云台电机 FOC", "平滑快速", "实现难度高"]], "mine": "2025E 在这题基础上把云台搬到了运动小车上。飞控里的『角度环』和云台控制几乎一样。"}, {"id": "2023G", "year": 2023, "lv": "国赛", "title": "空地协同智能消防系统", "grp": "本科", "kind": "飞行器", "depth": "full", "src": "https://nuedc.org/problems/2023_G%E9%A2%98_%E7%A9%BA%E5%9C%B0%E5%8D%8F%E5%90%8C%E6%99%BA%E8%83%BD%E6%B6%88%E9%98%B2%E7%B3%BB%E7%BB%9F.pdf", "task": "四旋翼（激光笔指示航迹）在 40×48dm 区域巡逻找火源（红色 LED），投放灭火包，把火源坐标发给地面消防车，消防车绕开街区开到火源旁用激光『灭火』。", "basic": [["自制模拟火源：激光照 2s 开、再照 2s 关", 5], ["展示航线，一键起飞，约 18dm 高度全覆盖巡逻", 22], ["巡逻时每秒发一次坐标给消防车，实时显示", 8], ["消防车显示器画航迹并显示累计航程", 8], ["返航降落在起飞区", 7]], "adv": [["发现火情，靠近到 ≤5dm 确认，LED 示警", 8], ["降到约 10dm 悬停 3s 投放灭火包，落在半径 3dm 圆内", 12], ["消防车收到坐标，绕街区开到火源 5dm 内用激光点灭", 15], ["消防车返回出发区", 10], ["其他", 5]], "rules": "发挥部分限时 360s；基本+发挥一次连续完成不得干预；无人机轴距 ≤45cm；消防车 4 轮、≤25×35cm、不得用麦轮、不得压街区边界；现场光照不均。", "keys": ["全覆盖航线（8dm 覆盖宽度）", "室内定位与坐标系", "空地无线通信", "投放机构（舵机）", "小车路径规划（栅格 A*/预存路线）", "光敏开关电路"], "chain": "飞机：定位 → 航点 → 飞控；摄像头 → 红色火源 → 接近/投放；无线 → 坐标流 → 小车。小车：坐标 → 路径规划 → 循迹/里程计 → 激光照射", "hw": ["飞机：开源飞控 + 激光雷达或光流 + OpenMV/K210", "通信：ESP8266/ESP32、LoRa、nRF24、串口透传模块", "小车：STM32/MSPM0 + 编码器 + 陀螺仪；车上 TFT 显示", "火源：光敏电阻/光电管 + 比较器 + 双稳态触发（激光照 2s 翻转）"], "algo": ["覆盖：蛇形航线，行距 8dm，48dm 宽走 6 行", "火源确认：多帧颜色+面积确认后再接近", "小车：把街区当障碍，离线算好路网，在线选最短路径", "坐标统一：飞机、小车、地图共用一个坐标原点"], "pit": ["火源有 60° 遮光罩，斜着看不见，必须飞到较近才能识别", "灭火包被桨风吹偏：低空悬停后再投", "通信丢包导致小车收到旧坐标", "小车压线扣分"], "cmp": [["光流+TOF 定位", "便宜", "长航线累积误差"], ["激光雷达 SLAM", "不漂", "贵，要机载电脑"], ["UWB 定位", "绝对坐标，空地共用", "要在场外布基站（需确认规则是否允许）"]], "mine": "这是和你最贴近的一题：你的项目已有 ESP-NOW 通信协议，正好拿来做空地通信；遥控器上的屏可改成地面站。"}, {"id": "2025E", "year": 2025, "lv": "国赛", "title": "简易自行瞄准装置", "grp": "本科", "kind": "云台/瞄准", "depth": "full", "src": "https://nuedc.org/problems/2025_E%E9%A2%98_%E7%AE%80%E6%98%93%E8%87%AA%E8%A1%8C%E7%9E%84%E5%87%86%E8%A3%85%E7%BD%AE.pdf", "task": "循迹小车（必须用 TI MSPM0 控制寻迹和电机）沿 100cm 正方形黑线逆时针跑，车上二维云台带 405nm 蓝紫激光，在行驶中持续瞄准 50cm 外的靶心，甚至同步画圆。", "basic": [["寻迹 N 圈（1~5 可设），t≤20s", 10], ["固定位置，2s 内击中靶心，D1≤2cm", 20], ["指定位置任意朝向，4s 内自动瞄准击中，D1≤2cm", 20]], "adv": [["行驶 1 圈全程瞄准，≤20s，D1≤2cm", 15], ["行驶 2 圈全程瞄准，≤40s", 15], ["行驶 1 圈同时在靶上画半径 6cm 的圆，车 1 圈光斑 1 圈，同步误差 <1/4 圈", 15], ["其他", 5]], "rules": "寻迹必须由 MSPM0 控制，控制板外露可查验；小车 ≤25×15×25cm，3~4 轮，禁履带和麦轮；投影须始终在轨迹线上；激光运动中须连续发光；超时该项 0 分；Di 每超 1cm 扣 1 分。", "keys": ["MSPM0 开发（新平台）", "灰度循迹 + 转角处理", "车上云台的视觉伺服（相机随车运动）", "车体运动补偿（陀螺仪 yaw 前馈）", "同步画圆：位置-相位同步"], "chain": "MSPM0：灰度 → 循迹 PID → 电机；陀螺仪 → 车身 yaw。云台 MCU：摄像头找靶框中心 → 像素误差 PID + 车身角速度前馈 → 云台；画圆：车在轨迹上的进度 s → 目标相位 θ=2πs/L", "hw": ["小车主控：LP-MSPM0G3507", "云台主控/视觉：MaixCam / K230 / OpenMV（找黑框和靶心）", "云台：两个总线舵机或步进", "陀螺仪：MPU6050 / JY61P（输出 yaw）", "激光：405nm ≤10mW 点激光 + 紫外感光纸做靶"], "algo": ["视觉找靶：find_rects 找黑胶带框 → 透视中心作为靶心", "车转弯时 yaw 突变：用陀螺仪角速度做前馈，抵消大部分扰动，视觉只修残差", "画圆：根据靶框四角求单应矩阵 H，把半径 6cm 圆上的点映射到像素，再变为云台目标", "N 圈计数：用转角计数（4 个角 = 1 圈）"], "pit": ["MSPM0 平台不熟，开赛才上手来不及：赛前一定要练", "转角处车身快速旋转，云台跟不上", "摄像头离激光点太近或角度不对，看不清靶心", "感光纸痕迹 20~60s 消失，测试要快"], "cmp": [["纯视觉闭环", "不需要车体信息", "车转弯时滞后大"], ["视觉 + 陀螺仪前馈", "鲁棒，转角也稳", "两块板通信或共享 IMU"], ["纯开环（已知轨迹几何计算角度）", "无需摄像头", "依赖小车位置精度，误差累积"]], "mine": "TI 杯连续两届（2024H、2025E）强制 MSPM0，2027 大概率继续。建议你寒假就买一块 LP-MSPM0G3507。"}, {"id": "2025H", "year": 2025, "lv": "国赛", "title": "野生动物巡查系统", "grp": "本科", "kind": "飞行器", "depth": "full", "src": "https://nuedc.org/problems/2025_H%E9%A2%98_%E9%87%8E%E7%94%9F%E5%8A%A8%E7%89%A9%E5%B7%A1%E6%9F%A5%E7%B3%BB%E7%BB%9F.pdf", "task": "无人机巡查 450×350cm 区域（9×7 共 63 格），避开现场抽签的 3 格禁飞区，识别象/虎/狼/猴/孔雀的种类、位置和数量，发给地面站（含 MCU、≥6 英寸屏、按键）；发挥部分要用机载激光照到动物轮廓上。", "basic": [["地面站按键设置禁飞区，屏上画出覆盖其余方格的航线", 8], ["红色起飞区起飞，120±10cm 按航线飞，≤300s", 17], ["识别动物种类和数量，实时发地面站显示并保存", 20], ["巡查完显示各类动物名称和数量汇总", 5]], "adv": [["巡查中激光光斑落在动物轮廓上", 36], ["以 45°±5° 俯角降落回起飞区，降落时 LED 闪烁", 8], ["其他", 6]], "rules": "地面站不得用 PC 和通用键盘；无人机以外不得有其他摄像头；辅助定位装置只能在地图区域及其上方空间之外；轴距 ≤45cm、桨叶全防护；激光垂直向下、光斑 ≤1cm；一键启动后不得干预；地图周边有 1.8cm 黑色标志线可辅助定位。", "keys": ["带禁飞区的覆盖路径规划（栅格图搜索）", "深度学习目标检测（5 类动物）", "目标计数去重（同一只不重复计）", "激光精准指向（发挥 36 分！）", "斜向降落轨迹"], "chain": "地面站：按键 → 禁飞区 → 规划航线 → 下发；飞机：定位 → 航点 → 飞控；摄像头 → YOLO → 动物类别+像素框 → 转方格坐标 → 回传；发现动物 → 微调位置让激光点落进轮廓 → 继续", "hw": ["飞机：开源飞控（无名/匿名/PX4）+ 激光雷达（如 MID360 类）或光流+TOF", "视觉：K230 / MaixCam（能跑 YOLO）", "地面站：STM32/ESP32 + 7 寸串口屏 + 按键", "通信：ESP32 / LoRa / 数传"], "algo": ["航线：把 63 格当栅格，去掉禁飞区后做蛇形扫描，遇禁飞区绕行（BFS 求连接段）", "检测：自己拍图训练 YOLO（附图动物可打印后拍），注意多角度、多光照", "去重：每格只记一次，记录格坐标 + 类别", "激光对准：检测框中心像素 → 位置环小步调整 → 光斑进框再前进"], "pit": ["规划航线跑过禁飞区：一次失误直接扣分", "训练数据不足，现场光照和印刷色差导致漏检", "动物方向任意，模型没见过旋转姿态", "识别时间太长导致超 300s"], "cmp": [["光流 + TOF + 标志线修正", "便宜、轻", "大面积蛇形会漂"], ["激光雷达 SLAM", "稳、准，激光对准更容易", "机载电脑成本和重量"], ["纯视觉格线定位（数虚线）", "不需额外传感器", "线宽仅 0.05cm，几乎不可见"]], "mine": "这题的地面站就是一块 MCU + 屏 + 按键，你自制遥控器的电路（ESP32 + 屏 + 按键 + ESP-NOW）稍加改造就能当地面站。"}, {"id": "2025C", "year": 2025, "lv": "国赛", "title": "基于单目视觉的目标物测量装置", "grp": "本科", "kind": "视觉测量", "depth": "full", "src": "https://nuedc.org/problems/2025_C%E9%A2%98_%E5%9F%BA%E4%BA%8E%E5%8D%95%E7%9B%AE%E8%A7%86%E8%A7%89%E7%9A%84%E7%9B%AE%E6%A0%87%E7%89%A9%E6%B5%8B%E9%87%8F%E8%A3%85%E7%BD%AE.pdf", "task": "只用一个摄像头，测目标物距离 D（100~200cm）和物面上图形尺寸 x（圆/三角/正方形），还要自制电流测量电路实时显示功耗。", "basic": [["三个基本目标物各测 D 和 x（D 误差≤5cm，x≤1cm）", 36], ["实时显示供电电流，误差 ≤5%", 14]], "adv": [["两个随机组合目标物：测 D 和最小正方形边长", 16], ["带编号的正方形组合，输入编号测对应正方形", 9], ["物面倾斜 30°~60° 测正方形边长", 10], ["降低功耗并显示 P 和 P_max", 10], ["其他", 5]], "rules": "只能一个摄像头；不得用超声/激光/毫米波测距；不得用 PC；电流测量电路须自制；不得联网；启动到显示 ≤5s；发挥部分 D 误差≤2cm、x≤0.5cm。", "keys": ["相机标定（内参、畸变）", "小孔成像测距（已知 A4 尺寸）", "透视变换与倾斜校正", "轮廓分析与数字识别", "电流采样（分流电阻 + 运放 / INA 芯片）"], "chain": "摄像头 → 标定去畸变 → 找 A4 外框 → 由已知 A4 尺寸算 D 和单应矩阵 → 物面上图形像素尺寸 → 实际尺寸；分流电阻 → 差分放大 → ADC → 电流", "hw": ["视觉：MaixCam / K230 / OpenMV（需要高分辨率）", "电流：分流电阻 + INA180/INA240 类或运放差分", "显示：串口屏"], "algo": ["D = f × W_real / W_pixel（用 A4 纸的已知宽度）", "倾斜：四角点求单应矩阵 H，把物面拉正后再量", "最小正方形：轮廓层级 + 近似多边形，按面积排序", "多帧平均降低噪声"], "pit": ["没做相机标定，畸变导致远近误差不一致", "5s 时限：算法要提前优化", "功耗优化要硬件层面（关屏、降频）"], "cmp": [["OpenMV", "上手快", "分辨率与算力有限"], ["MaixCam/K230", "分辨率高、算力强", "环境配置稍复杂"]], "mine": "不是控制题，但视觉测距、单应矩阵在 2025E、2025H 都用得上，算『视觉基本功题』。"}, {"id": "2025K", "year": 2025, "lv": "国赛", "title": "自动避障小车", "grp": "高职", "kind": "小车", "depth": "full", "src": "https://nuedc.org/problems/2025_K%E9%A2%98_%E8%87%AA%E5%8A%A8%E9%81%BF%E9%9A%9C%E5%B0%8F%E8%BD%A6.pdf", "task": "小车从 A 口进入，绕过场地中的彩色圆柱（蛇行、绕柱转圈），从 C 口驶出；发挥部分圆柱随机排列，需要先探测再穿越。", "basic": [["任选路径 10s 内从 C 口驶出", 10], ["蛇行绕第 2 行各圆柱，10s 内驶出", 15], ["分别绕两个不同颜色圆柱各转 1 圈，10s 内驶出", 25]], "adv": [["黑白柱互换后穿越，越快越好", 20], ["圆柱随机排列，30s 探测 + 10s 穿越", 25], ["其他", 5]], "rules": "不得碰圆柱，不可跨越边墙；不能从两黑柱之间穿过；只有 1 个启动键；任何项目 >20s 判失败；尺寸 ≤35×25×35cm。", "keys": ["距离传感（超声/TOF/激光雷达）", "颜色识别", "绕柱圆周控制", "在线地图构建"], "chain": "TOF/雷达 → 柱子位置；摄像头 → 颜色；规划 → 目标轨迹 → 编码器+陀螺仪 → 速度/航向闭环", "hw": ["MCU 任选（STM32/MSPM0）", "2D 激光雷达或多路 TOF", "OpenMV/K230 识别颜色", "编码器电机 + 陀螺仪"], "algo": ["绕柱：保持到柱心距离恒定的圆周 PID（和 2019B 绕杆一样）", "随机排列：探测阶段扫描建立柱子坐标表，再离线规划路径"], "pit": ["10s 时限很紧", "碰柱一次就扣分"], "cmp": [["超声阵列", "便宜", "角度分辨率差"], ["2D 激光雷达", "一次得到全部障碍", "贵，数据处理量大"]], "mine": "高职组题，本科可以拿来当寒假练手题。"}, {"id": "2018B", "year": 2018, "lv": "省赛", "title": "灭火飞行器", "grp": "本科", "kind": "飞行器", "depth": "brief", "task": "四旋翼在场地中寻找『火源』（通常是发光源）并完成指示/灭火动作。", "keys": ["定点飞行", "火源识别（颜色/亮度）", "定点悬停与动作"], "mine": "和 2023G 火源识别是同一套技能。"}, {"id": "2020D", "year": 2020, "lv": "省赛", "title": "绕障飞行器", "grp": "本科", "kind": "飞行器", "depth": "brief", "task": "四旋翼按要求绕过障碍物（杆/门）飞行。", "keys": ["障碍检测", "绕杆圆周控制", "定位"], "mine": "绕杆和 2019B 一样，练位置环。"}, {"id": "2022B", "year": 2022, "lv": "省赛", "title": "送货无人机", "grp": "本科", "kind": "飞行器", "depth": "brief", "task": "无人机识别目标点并完成『送货』（投放/降落）。", "keys": ["目标识别", "投放机构", "精准降落"], "mine": "投放机构与 2023G 灭火包相同。"}, {"id": "2022C", "year": 2022, "lv": "省赛", "title": "小车跟随行驶系统", "grp": "本科", "kind": "小车", "depth": "brief", "task": "两辆小车沿轨道行驶，后车跟随前车并保持设定距离，可变速。", "keys": ["循迹", "车距测量（超声/TOF）", "距离 PID 与速度前馈", "车间通信"], "mine": "跟随控制和 2017C 飞机跟车一个思路。"}, {"id": "2024D", "year": 2024, "lv": "省赛", "title": "立体货架盘点无人机系统", "grp": "本科", "kind": "飞行器", "depth": "brief", "src": "https://nuedc-sh.sjtu.edu.cn/storage/seiee/project/nuedc/article/2024/07/8ea7780beec1bafcff6a7481b0bddb96.pdf", "task": "无人机绕两排双面货架飞行，水平安装的激光笔指示，识别 24 个二维码并回传地面站（≥3.5 寸屏）；遍历盘点 ≤270s，定向盘点 ≤180s。", "keys": ["水平方向视觉（侧视二维码）", "绕货架航线", "地面站显示与查询", "定高 150cm"], "mine": "地面站 + 二维码 + 航线，和 2025H 结构几乎一样，是 2025H 的预演。"}, {"id": "2024E", "year": 2024, "lv": "省赛", "title": "三子棋游戏装置", "grp": "本科", "kind": "云台/瞄准", "depth": "brief", "task": "视觉识别 3×3 棋盘和棋子，机械装置（XY 平台/机械臂）取放棋子与人对弈，棋盘可旋转。", "keys": ["棋盘视觉识别与旋转校正", "机械臂/XY 平台定位", "博弈算法（极小极大）"], "mine": "练『视觉坐标 → 执行机构坐标』的标定。"}, {"id": "2024F", "year": 2024, "lv": "省赛", "title": "磁悬浮实验装置", "grp": "本科", "kind": "板球/平衡", "depth": "brief", "task": "用电磁铁让物体稳定悬浮并控制高度。", "keys": ["霍尔/光电位置检测", "电流驱动", "不稳定系统 PID（快速 D 项）"], "mine": "和四轴一样是『开环不稳定』系统，PID 里 D 项最关键。"}, {"id": "2024H", "year": 2024, "lv": "省赛", "title": "自动行驶小车", "grp": "本科", "kind": "小车", "depth": "brief", "task": "TI MSPM0 控制的小车在含直线和半圆弧的场地上按指定路线（含无引导线的直线/对角段）行驶多圈并声光提示。", "keys": ["MSPM0 强制", "灰度循迹", "无线段航向保持（陀螺仪 yaw）", "路段切换状态机"], "mine": "MSPM0 入门最佳练手题。寒假就做它。"}];
+const R=[{"name": "阶段 0：先飞起来", "start": 0.0, "end": 1.0, "when": "2026 年 12 月", "hours": "每周 6–8 小时", "goal": "E1 Mini 复刻首飞成功；补齐 C 语言；把开发板买齐", "proj": ["周日按 docs/12 动手日程复刻 E1 Mini，首飞稳定悬停 1 分钟", "跑一遍 sim/experiments.py 的 8 个实验，能讲清 PID 每一项的作用", "下单 LP-MSPM0G3507 开发板 + OpenMV（或 K230）+ 编码器电机小车底盘"], "check": "E1 Mini 能手机遥控稳定飞 1 分钟；能独立写出 PID 结构体代码", "res": ["本项目 docs/11、docs/12", "任意一套 C 语言入门课（指针、结构体、位运算重点）"]}, {"name": "阶段 1：控制基本功（寒假）", "start": 1.0, "end": 2.6, "when": "2027 年 1 月–2 月中", "hours": "每周 15–20 小时（期末考试周停）", "goal": "MSPM0 上手；电机闭环；循迹小车；舵机云台视觉追踪；E1 Mini 加定高", "proj": ["MSPM0：GPIO/PWM/定时器/UART/I2C/编码器捕获，读 MPU6050", "编码器电机速度环 + 位置环（技能专题一 练习 2、3）", "8 路灰度循迹小车，复刻 2024H 的路线（陀螺仪保持航向）", "舵机云台 + OpenMV 追踪手电光点", "E1 Mini 加 VL53L1X 定高（技能专题三 练习 1）"], "check": "小车跑完一圈不出线；电机阶跃超调 <10%；E1 Mini 定高波动 <±5cm", "res": ["TI MSPM0 SDK 和 LP-MSPM0G3507 官方例程", "OpenMV 中文教程", "专题一、二的练习题"]}, {"name": "阶段 2：视觉 + 组队", "start": 2.6, "end": 4.0, "when": "2027 年 2 月中–3 月", "hours": "每周 10–12 小时", "goal": "视觉 6 项基本操作；YOLO 训练部署；找齐队友；完整复刻一道云台题", "proj": ["OpenMV 完成专题二 练习 1–4", "MaixCam/K230 训练 YOLO 识别 5 种动物（复刻 2025H 附图）", "步进/舵机激光云台，复刻 2023E 基本要求全部 + 发挥 (1)", "确定 3 人队伍和分工，开始共用代码仓库"], "check": "2023E 基本要求在 30s 内完成；YOLO 单帧 <100ms", "res": ["MaixPy 文档（wiki.sipeed.com）", "CanMV K230 官方文档", "2023E 原题"]}, {"name": "阶段 3：电赛级飞行器", "start": 4.0, "end": 5.5, "when": "2027 年 4 月–5 月中", "hours": "每周 12–15 小时", "goal": "电赛级四轴定点悬停；goto 和航线；地面站；参加校赛/选拔", "proj": ["组装或购买 330–380mm 电赛级四轴（成熟开源飞控 + 光流 + TOF）", "实现 goto(x,y)、蛇形航线、精准降落（专题三 练习 3、4）", "ESP32 任务机 + ESP-NOW 地面站（串口屏 + 按键）", "复刻 2021G 基本要求全部"], "check": "2m goto 误差 <10cm；4×5 方格蛇形航线激光不出格；降落偏差 <10cm", "res": ["所选飞控的官方文档和例程", "PX4 / ArduPilot 文档（了解位置控制原理）", "2021G、2023G 原题"]}, {"name": "阶段 4：全真模拟", "start": 5.5, "end": 6.6, "when": "2027 年 5 月中–6 月", "hours": "每周 15 小时 + 每两周一次周末集训", "goal": "按 4 天 3 夜节奏完整打 3–4 道题，练配合、练报告", "proj": ["模拟 1：2023G 空地协同（飞机 + 小车）", "模拟 2：2025E 自行瞄准（MSPM0 小车 + 云台）", "模拟 3：2025H 野生动物巡查", "模拟 4：本页的“2027 模拟·X 题”", "每次模拟都写完整报告，按评分表自评"], "check": "每次模拟基本要求拿满 50 分；报告 4 天内完成", "res": ["真题库各题拆解", "4 天 3 夜流程表", "选题打分表"]}, {"name": "阶段 5：定型冲刺", "start": 6.6, "end": 7.8, "when": "2027 年 6 月底–7 月", "hours": "全职", "goal": "模块库定型、备件齐全、看元器件清单押题", "proj": ["按赛前模块库清单逐项打勾，每个模块贴标签、写使用说明", "备件：桨、电机、电调、电池、舵机、开发板各留一套", "组委会公布元器件清单后，针对性准备（如出现“四旋翼”“MSPM0”“激光笔”）", "报告模板和通用章节写好"], "check": "模块库清单全部打勾；任何一个模块坏了 30 分钟内能换好", "res": ["往年元器件清单", "赛前模块库清单"]}, {"name": "国赛（4 天 3 夜）", "start": 7.8, "end": 8.3, "when": "约 2027 年 7 月底–8 月初（以组委会通知为准）", "hours": "—", "goal": "按流程表打", "proj": ["第 1 天 10 点前定题", "第 2 天做完基本要求", "第 3 天冲发挥 + 测试", "第 4 天冻结、报告、封存"], "check": "—", "res": []}];
+const MONTHS=["12月", "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KIND={"飞行器":"fly","小车":"car","云台/瞄准":"gim","板球/平衡":"bal","视觉测量":"vis"};
+const ROWS=Object.keys(KIND);
+const YEARS=[2017,2018,2019,2020,2021,2022,2023,2024,2025];
+const letter=p=>p.id.slice(4);
+
+/* board */
+let b='<div class="yh" style="border-right:3px solid var(--line)"><small>题型 \\ 年份</small></div>';
+b+=YEARS.map(y=>`<div class="yh${y%2?' nat':''}">${y}<small>${y%2?'国赛':'省赛'}</small></div>`).join('');
+for(const r of ROWS){
+  const k=KIND[r];
+  b+=`<div class="rh ${k==='fly'?'fly':''}"><i class="bg-${k}"></i>${esc(r)}</div>`;
+  b+=YEARS.map(y=>{
+    const ps=P.filter(p=>p.year===y&&p.kind===r);
+    return `<div class="${k==='fly'?'fly':''}">${ps.map(p=>`<a class="chip k-${k}" href="#p-${p.id}">${letter(p)} <span>${esc(p.title)}</span></a>`).join('')}</div>`;
+  }).join('');
+}
+document.getElementById('board').innerHTML=b;
+
+/* cards */
+const sorted=[...P].sort((a,c)=>(a.lv===c.lv?0:a.lv==='国赛'?-1:1)||c.year-a.year||ROWS.indexOf(a.kind)-ROWS.indexOf(c.kind));
+const items=(arr,k)=>arr.map(([t,s])=>`<div class="it"><span class="pt">${s}</span><span>${esc(t)}</span><span class="br"><i class="bg-${k}" style="width:${Math.min(100,s/36*100)}%"></i></span></div>`).join('');
+const card=p=>{
+  const k=KIND[p.kind];
+  let h=`<article class="pc" id="p-${p.id}" data-k="${p.kind}" data-lv="${p.lv}">
+  <div class="hd"><span class="yr">${p.year}</span><span class="tg bg-${k}">${esc(p.kind)}</span><span class="lv">${p.lv} · ${letter(p)} 题 · ${p.grp}组</span></div>
+  <h3>${esc(p.title)}</h3><p class="task">${esc(p.task)}</p>`;
+  if(p.depth==='full'){
+    const sb=p.basic.reduce((s,x)=>s+x[1],0),sa=p.adv.reduce((s,x)=>s+x[1],0);
+    h+=`<div class="sc"><div class="gh"><span>基本要求</span><span>${sb} 分</span></div>${items(p.basic,k)}<div class="gh"><span>发挥部分</span><span>${sa} 分</span></div>${items(p.adv,k)}<div class="gh"><span>设计报告</span><span>20 分</span></div></div>
+    <p class="rules"><b>关键约束：</b>${esc(p.rules)}</p>`;
+  }
+  h+=`<ul class="keys">${p.keys.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(p.depth==='full'){
+    h+=`<details><summary>深度拆解：框图、硬件、算法、失分点、方案对比</summary><div class="dd">
+    <h4>系统框图</h4><p class="chain">${esc(p.chain)}</p>
+    <h4>推荐硬件</h4><ul>${p.hw.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <h4>关键算法</h4><ul>${p.algo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <h4>常见失分点</h4><ul>${p.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <h4>方案对比</h4><div class="scroll"><table class="prose" style="border-collapse:collapse;width:100%;font-size:14px"><thead><tr><th style="text-align:left">方案</th><th style="text-align:left">优点</th><th style="text-align:left">缺点</th></tr></thead><tbody>${p.cmp.map(r=>`<tr>${r.map(c=>`<td style="border-bottom:1px solid var(--rule);padding:6px 8px 6px 0;vertical-align:top">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    </div></details>`;
+  }else{
+    h+=`<p class="rules" style="margin-top:auto">省赛题只做了概要，具体数值以原题为准。</p>`;
+  }
+  h+=`<p class="mine"><b>和你的无人机：</b>${esc(p.mine)}</p>`;
+  if(p.src)h+=`<p class="src"><a href="${esc(p.src)}">原题 PDF</a></p>`;
+  return h+'</article>';
+};
+document.getElementById('cards').innerHTML=sorted.map(card).join('');
+const F=[['全部',null],['飞行器','飞行器'],['小车','小车'],['云台/瞄准','云台/瞄准'],['板球/平衡','板球/平衡'],['视觉测量','视觉测量'],['只看国赛','国赛']];
+const flt=document.getElementById('flt');
+flt.innerHTML=F.map((f,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${f[0]}</button>`).join('');
+flt.addEventListener('click',e=>{
+  const bt=e.target.closest('button');if(!bt)return;
+  const f=F[+bt.dataset.i];
+  flt.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));
+  document.querySelectorAll('.pc').forEach(c=>{
+    const ok=!f[1]||(f[1]==='国赛'?c.dataset.lv==='国赛':c.dataset.k===f[1]);
+    c.classList.toggle('hide',!ok);
+  });
+});
+document.getElementById('board').addEventListener('click',e=>{
+  const a=e.target.closest('a.chip');if(!a)return;
+  flt.querySelector('button[data-i="0"]').click();
+  const c=document.querySelector(a.getAttribute('href'));
+  if(c){const d=c.querySelector('details');if(d)d.open=true;}
+});
+
+/* PID lab */
+const $=id=>document.getElementById(id);
+const S={kp:150,ki:500,kd:17};
+const PRE=[['只有 P',{kp:120,ki:0,kd:0}],['P + D',{kp:150,ki:0,kd:17}],['推荐 PID',{kp:150,ki:500,kd:17}],['D 太大',{kp:150,ki:500,kd:38}],['P 太大',{kp:400,ki:500,kd:6}]];
+$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+function sim(){
+  const tau=$('lag').checked?0.06:0.02, gust=$('gust').checked, dt=0.0005, T=2.0, sp=20;
+  let th=0,w=0,u=0,ie=0; const out=[];
+  for(let i=0,n=Math.round(T/dt);i<=n;i++){
+    const t=i*dt, e=sp-th;
+    if(Math.abs(e)<5)ie+=e*dt; ie=Math.max(-30,Math.min(30,ie));
+    let c=S.kp*e+S.ki*ie-S.kd*w;
+    c=Math.max(-3000,Math.min(3000,c));
+    u+=(c-u)/tau*dt;
+    const d=(gust&&t>=1)?-600:0;
+    w+=(u+d)*dt; th+=w*dt;
+    if(i%10===0)out.push([t,th]);
+    if(!isFinite(th)||Math.abs(th)>400)break;
+  }
+  return out;
+}
+function metrics(o){
+  const sp=20; let mx=-1e9; for(const [t,y] of o){if(t<1)mx=Math.max(mx,y);}
+  const os=Math.max(0,(mx-sp)/sp*100);
+  let ts=null; for(let i=o.length-1;i>=0;i--){if(o[i][0]>=1)continue;if(Math.abs(o[i][1]-sp)>0.4){ts=o[i+1]?o[i+1][0]:null;break;}}
+  if(ts===null)ts=0;
+  const last=o[o.length-1];
+  return {os,ts:o.some(([t])=>t>=0.99)&&ts<0.99?ts:null,ss:last[0]>=1.99?sp-last[1]:null};
+}
+const sv=$('pidsvg');
+function draw(){
+  const o=sim(),m=metrics(o),W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const L=44,Rm=14,Tm=14,B=30, ymax=Math.max(30,Math.min(60,Math.max(...o.map(x=>x[1]))*1.05)), ymin=Math.min(0,Math.max(-20,Math.min(...o.map(x=>x[1]))));
+  const X=t=>L+t/2*(W-L-Rm), Y=v=>Tm+(ymax-v)/(ymax-ymin)*(H-Tm-B);
+  let s='';
+  const ticks=[0,10,20,30,40,50,60].filter(v=>v<=ymax&&v>=ymin);
+  for(const v of ticks)s+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}°</text>`;
+  const xt=W<520?[0,1,2]:[0,0.5,1,1.5,2];
+  for(const t of xt)s+=`<text x="${X(t)}" y="${H-8}" text-anchor="middle">${t}s</text>`;
+  s+=`<line x1="${X(0)}" x2="${X(2)}" y1="${Y(20)}" y2="${Y(20)}" stroke="var(--ink)" stroke-dasharray="6 5" stroke-width="1.5"/>`;
+  if($('gust').checked)s+=`<line x1="${X(1)}" x2="${X(1)}" y1="${Tm}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="2 4"/><text x="${X(1)+6}" y="${Tm+12}">侧风开始</text>`;
+  s+=`<polyline fill="none" stroke="var(--red)" stroke-width="2.5" points="${o.map(([t,y])=>`${X(t).toFixed(1)},${Y(Math.max(ymin,Math.min(ymax,y))).toFixed(1)}`).join(' ')}"/>`;
+  s+=`<text x="${W-Rm}" y="${Y(20)-8}" text-anchor="end">目标 20°</text>`;
+  sv.innerHTML=s;
+  const unstable=o.length<Math.round(2/0.0005/10);
+  $('mos').textContent=unstable?'发散':m.os.toFixed(0)+'%';
+  $('mts').textContent=unstable||m.ts===null?'未稳定':m.ts.toFixed(2)+' s';
+  $('mss').textContent=unstable||m.ss===null?'—':m.ss.toFixed(1)+'°';
+  let tip;
+  if(unstable)tip='系统发散了：P 太大或 D 太小，真机上这就是炸机。';
+  else if(S.kd<4&&m.os>30)tip='超调很大、来回晃：加一点 D 来“刹车”。';
+  else if($('gust').checked&&S.ki<100&&m.ss!==null&&Math.abs(m.ss)>1)tip='侧风来了以后停在一个偏差上回不去：这就是稳态误差，加 I 才能消掉。';
+  else if(S.kd>30)tip='D 很大时响应变慢、像在泥里走；真机上 D 太大还会放大噪声让电机发烫。';
+  else tip='差不多了：超调小、调得快、侧风后能回到目标。试试勾上“电机更慢”，看同一组参数还行不行。';
+  $('pidtip').textContent=tip;
+  $('vkp').textContent=S.kp;$('vki').textContent=S.ki;$('vkd').textContent=S.kd;
+}
+const sync=()=>{$('kp').value=S.kp;$('ki').value=S.ki;$('kd').value=S.kd;draw();};
+['kp','ki','kd'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=+e.target.value;draw();}));
+['gust','lag'].forEach(k=>$(k).addEventListener('change',draw));
+$('pre').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;Object.assign(S,PRE[+bt.dataset.i][1]);sync();});
+const pidRO=new ResizeObserver(draw);pidRO.observe(sv);
+sync();
+
+/* roadmap */
+$('mo').innerHTML=MONTHS.map(m=>`<span>${m}</span>`).join('');
+$('gt').innerHTML=R.map((r,i)=>`<div class="gm"><div class="nm">${esc(r.name)}<small>${esc(r.when)}</small></div><div class="trk"><b class="${i===R.length-1?'last':''}" style="left:${r.start/9*100}%;width:${(r.end-r.start)/9*100}%"></b></div></div>`).join('');
+$('ph').innerHTML=R.map(r=>`<div class="pcard"><h3>${esc(r.name)}</h3><p class="w">${esc(r.when)} · ${esc(r.hours)}</p><p style="margin:0">${esc(r.goal)}</p><ul>${r.proj.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${r.check!=='—'?`<p class="ok"><b>验收：</b>${esc(r.check)}</p>`:''}${r.res.length?`<p class="w" style="margin-top:6px">资源：${esc(r.res.join('；'))}</p>`:''}</div>`).join('');
+
+/* checkboxes + copy */
+let store={};try{store=JSON.parse(localStorage.getItem('nuedc-ck')||'{}');}catch(e){}
+document.querySelectorAll('input[data-k]').forEach(c=>{c.checked=!!store[c.dataset.k];c.addEventListener('change',()=>{store[c.dataset.k]=c.checked;try{localStorage.setItem('nuedc-ck',JSON.stringify(store));}catch(e){}});});
+document.addEventListener('click',e=>{const bt=e.target.closest('.cp');if(!bt)return;const t=bt.nextElementSibling.textContent;
+  Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{bt.textContent='已复制';setTimeout(()=>bt.textContent='复制',1500);}).catch(()=>{bt.textContent='请手动选择';});});
+}
+</script>
+</body>
+</html>

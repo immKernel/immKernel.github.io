@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>小四轴飞行模拟器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 地面站，冷静、实时、能动手
+   IDEA: 屏幕就是房间，飞机就在里面；四周是地面站仪表（像接了串口的调试台）
+   PICTURE: 全屏 3D 房间 + 一架真实尺寸的 ESP32 小四轴
+   COLOUR/TYPE: 夜里的阻焊绿 #0b1612 + 铜 #d08a3c + 丝印白；Noto Sans SC，数字等宽
+   LAYOUT: 画面占满；顶部状态条，左下电机和姿态，右侧（手机为底部抽屉）面板，手机上两个虚拟摇杆 */
+:root{color-scheme:dark;--bg:#0b1612;--panel:rgba(11,22,18,.86);--ink:#e6efe9;--mute:#9fb3a8;--cu:#d08a3c;--line:#24372e;--ok:#5fd39a;--warn:#f0b44c;--bad:#ff6b5e;--pcb:#0e3b2c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans SC",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0}
+#view canvas{display:block;width:100%;height:100%}
+.num{font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{background:#163329;border:1px solid #2f5a4a;border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--cu)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+button.on{background:var(--cu);color:#1b1208;border-color:var(--cu)}
+button.danger.on{background:var(--bad);border-color:var(--bad);color:#fff}
+/* 顶部状态条 */
+#top{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:linear-gradient(#0b1612ee,#0b161200);pointer-events:none;z-index:5}
+#top h1{font-size:16px;margin:0;font-weight:800;letter-spacing:.02em}
+#top .chip{pointer-events:auto;padding:3px 10px;border-radius:999px;background:#163329;border:1px solid #2f5a4a;font-size:13px;white-space:nowrap}
+#state.s0{border-color:#2f5a4a}#state.s1{background:#1f5a3f;border-color:var(--ok)}#state.s2{background:#5a4a12;border-color:var(--warn)}#state.s3{background:#5a1a16;border-color:var(--bad)}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#333;margin-right:3px;vertical-align:-1px}
+.led.r.on{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f}.led.g.on{background:#3bff7a;box-shadow:0 0 8px #3bff7a}
+/* 左下仪表 */
+#hud{position:fixed;left:12px;bottom:12px;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;z-index:4}
+#hud .row{display:grid;grid-template-columns:2.4em minmax(0,1fr) 5.2em;gap:6px;align-items:center;margin:3px 0}
+.bar{height:10px;background:#1a2d25;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--cu);width:0}
+#hud .kv{display:grid;grid-template-columns:auto auto;gap:0 10px;margin-top:6px}
+#hud .kv span:nth-child(2n){text-align:right}
+#att{width:100%;height:84px;display:block;margin-top:6px}
+/* 右侧面板 */
+#panel{position:fixed;top:48px;right:12px;bottom:12px;width:360px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;z-index:6;backdrop-filter:blur(6px)}
+#tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:36px;padding:4px 10px;font-size:14px}
+.pane{display:none;padding:12px 14px;overflow-y:auto;flex:1}
+.pane.show{display:block}
+.pane h3{font-size:15px;margin:14px 0 6px;color:var(--cu)}
+.pane h3:first-child{margin-top:0}
+.pane p,.pane li{color:var(--mute);font-size:13.5px;margin:4px 0}
+.pane ul{padding-left:1.2em;margin:4px 0}
+.sl{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.4em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.sl output{text-align:right}
+input[type=range]{width:100%;accent-color:var(--cu);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+kbd{background:#1a2d25;border:1px solid #2f5a4a;border-radius:5px;padding:0 5px;font-size:12px;color:var(--ink)}
+#serial{background:#06100c;border:1px solid var(--line);border-radius:8px;height:260px;overflow-y:auto;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px;white-space:pre-wrap;color:#bfe8cf;-webkit-user-select:text;user-select:text}
+#serform{display:flex;gap:6px;margin-top:6px}#serform input{flex:1;background:#06100c;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px;-webkit-user-select:text;user-select:text}
+#chart{width:100%;height:220px;display:block;background:#06100c;border-radius:8px;border:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.motorrow{display:grid;grid-template-columns:3em repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin:4px 0}
+.motorrow button{min-height:34px;padding:2px 6px;font-size:13px}
+.note{font-size:12.5px;color:var(--mute);border-left:2px solid var(--cu);padding-left:8px;margin:8px 0}
+#toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:9;pointer-events:none}
+#toast div{background:#1b1208ee;border:1px solid var(--cu);color:#ffe2bf;padding:6px 14px;border-radius:10px;font-size:14px;max-width:88vw;text-align:center;animation:fade 4.5s forwards}
+@keyframes fade{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#cam{position:fixed;right:384px;top:48px;display:flex;gap:4px;z-index:5}
+#cam button{min-height:34px;padding:2px 10px;font-size:13px;background:var(--panel)}#cam button.on{background:var(--cu);color:#1b1208}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b1612;z-index:20;text-align:center;padding:20px}
+#boot p{color:var(--mute);max-width:36em}
+/* 手机虚拟摇杆 */
+#touch{display:none}
+.stick{position:fixed;bottom:18px;width:150px;height:150px;border-radius:50%;background:rgba(14,59,44,.45);border:2px solid rgba(208,138,60,.6);z-index:7;touch-action:none}
+.stick i{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(208,138,60,.85);left:44px;top:44px;pointer-events:none}
+.stick span{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute)}
+#stL{left:18px}#stR{right:18px}
+#tbtn{position:fixed;bottom:200px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:7;pointer-events:none}
+#tbtn button{pointer-events:auto;min-height:44px;background:rgba(22,51,41,.9)}
+#panelBtn{display:none}
+body.touch #touch{display:block}
+body.touch #hud{left:50%;transform:translateX(-50%);bottom:auto;top:44px;width:min(300px,64vw);padding:6px 10px;font-size:12px}
+body.touch #hud .kv,body.touch #att{display:none}
+@media (max-width:900px){
+  #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:62vh;border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .25s}
+  #panel.open{transform:none}
+  #panelBtn{display:block;position:fixed;top:44px;right:10px;z-index:8;min-height:38px}
+  #cam{right:auto;left:10px;top:auto;bottom:12px}
+  body.touch #cam{top:84px;bottom:auto;left:auto;right:10px;flex-direction:column}
+  body:not(.touch) #hud{bottom:58px}
+}
+@media (max-width:600px){#top h1{display:none}#top{padding-right:72px;gap:5px 6px}#top .chip{font-size:12px;padding:2px 8px}
+  body.touch #hud{top:76px}body.touch #cam{top:128px}#panelBtn{top:8px}}
+@media (prefers-reduced-motion:reduce){#toast div{animation:none}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="top">
+  <h1>ESP32 小四轴 · 飞行模拟器</h1>
+  <span id="state" class="chip s0">启动中</span>
+  <span class="chip"><i class="led r" id="ledR"></i><i class="led g" id="ledG"></i> 飞控灯</span>
+  <span class="chip num" id="bat">电池 —</span>
+  <span class="chip num" id="link">信号 —</span>
+  <span class="chip" id="model">机型</span>
+  <span class="chip" id="mode">自稳</span>
+  <span class="chip num" id="gate">穿圈 0</span>
+</div>
+
+<div id="hud">
+  <div class="row"><b>M4</b><div class="bar"><i id="b3"></i></div><span class="num" id="r3">0</span></div>
+  <div class="row"><b>M2</b><div class="bar"><i id="b1"></i></div><span class="num" id="r1">0</span></div>
+  <div class="row"><b>M3</b><div class="bar"><i id="b2"></i></div><span class="num" id="r2">0</span></div>
+  <div class="row"><b>M1</b><div class="bar"><i id="b0"></i></div><span class="num" id="r0">0</span></div>
+  <canvas id="att"></canvas>
+  <div class="kv num">
+    <span>高度</span><span id="kAlt">0.00 m</span>
+    <span>电流</span><span id="kCur">0.0 A</span>
+    <span>3.3V 电源轨</span><span id="kRail">3.30 V</span>
+    <span>已用电量</span><span id="kMah">0 mAh</span>
+    <span>飞行时间</span><span id="kTime">0:00</span>
+  </div>
+</div>
+
+<div id="cam"><button data-cam="chase" class="on">跟随</button><button data-cam="pilot">站位</button><button data-cam="fpv">FPV</button><button id="snd">声音</button></div>
+<button id="panelBtn">面板</button>
+
+<aside id="panel">
+  <div id="tabs">
+    <button data-p="pHelp" class="on">操作</button><button data-p="pTune">调参</button><button data-p="pFault">故障</button><button data-p="pSer">串口</button><button data-p="pChart">曲线</button>
+  </div>
+  <section class="pane show" id="pHelp">
+    <h3>机型</h3>
+    <div class="btns"><button data-model="e1">琛光 E1 Mini</button><button data-model="s300">300 元自制方案</button></div>
+    <p class="note"><b id="mname"></b><br><span id="mspec"></span><br>琛光 E1 Mini 的重量、电机推力、转动惯量、电池都是按公开资料<b>估算</b>的，不是实测。它的真机只有自稳模式，<b>没有定高定点</b>，所以选它时定高辅助默认关。飞控仍然是本项目自己的固件（真机跑的是作者的 CF-Drone 固件），这里练的是这台机器的“重量和动力手感”。切换机型会重新加载页面。</p>
+    <h3>怎么飞</h3>
+    <ul>
+      <li>先<b>解锁</b>：油门在最低时按 <kbd>A</kbd>（手柄）/ <kbd>E</kbd>（键盘）/ 屏幕“解锁”。绿灯常亮 = 已解锁，电机怠速转。</li>
+      <li>慢慢推油门起飞，离地 30cm 左右先练悬停，再练前后左右。</li>
+      <li>摔了会进“炸机锁定”（红灯常亮）：按 <kbd>B</kbd> / <kbd>Q</kbd> / “上锁”，再重新解锁。</li>
+    </ul>
+    <h3>定高辅助</h3>
+    <div class="btns"><button id="assist">定高辅助</button></div>
+    <p class="note">真机（300 元方案和琛光 E1 Mini）都没有气压计，<b>不会定高</b>，油门全靠手。打开辅助时，油门杆变成“上升/下降速度”，相当于以后加了气压计的手感。练熟了关掉试试真实手感。</p>
+    <h3>Xbox 手柄（和 xbox_bridge 固件一样的按键）</h3>
+    <ul><li>RT 油门（辅助开时：左摇杆上下），左摇杆左右 偏航，右摇杆 横滚/俯仰</li><li>A 解锁，B 上锁，Y 自稳/特技，长按 X 3 秒 校准水平</li><li>飞机低电压时手柄会震</li></ul>
+    <h3>键盘</h3>
+    <ul><li><kbd>W</kbd><kbd>S</kbd> 油门，<kbd>A</kbd><kbd>D</kbd> 偏航，方向键 俯仰/横滚</li><li><kbd>E</kbd> 解锁，<kbd>Q</kbd> 上锁，<kbd>M</kbd> 模式，长按 <kbd>C</kbd> 校准，<kbd>R</kbd> 放回起点</li></ul>
+    <h3>这里跑的是什么</h3>
+    <p>飞控部分就是 <b>firmware/drone_fc</b> 的 C++ 源码（main.cpp、姿态解算、PID、混控、状态机、失控保护、串口命令行，一行没改）用 clang 编译成 WebAssembly。它以为自己在 ESP32 上：I2C 读到的是虚拟 MPU6050 的寄存器，PWM 写到虚拟 MOS 管和电机，ADC 读到虚拟电池分压，ESP-NOW 收到的包来自虚拟遥控器（有延迟和丢包）。</p>
+    <p>物理部分：机身重量和转动惯量按所选机型、8520 空心杯推力随电压变化、约 30ms 电机响应、1S 电池带内阻和末端跳水、AP2112K 稳压掉压、ESP32 欠压复位、MPU6050 量化/量程/98Hz 低通/噪声随振动变大/零偏温漂。</p>
+    <p class="note">仿真不了：虚焊、走线干扰、机架共振、桨叶打滑、真实空气乱流。这些只能在实物上调。</p>
+    <details><summary>固件源码指纹（和项目文件里的一致）</summary><pre id="sha" style="white-space:pre-wrap;font-size:11px;color:var(--mute)"></pre></details>
+  </section>
+  <section class="pane" id="pTune">
+    <h3>PID（通过串口命令 set 改，和真机一样）</h3>
+    <div id="tune"></div>
+    <div class="btns"><button id="tGet">读取 get</button><button id="tSave">保存 save</button><button id="tDef">恢复默认</button></div>
+    <p class="note">调参顺序：先角速度环（rkp → rkd → rki），再角度环 akp。改完点“保存”会写进虚拟 Flash（浏览器本地），刷新网页还在，和真机断电保存一样。</p>
+    <p>试试看：rkp 调到 0.06 会高频抖；rkd 调到 0 会晃荡停不稳；rki 调到 0 再打开“重心偏移”，飞机会一直往一边歪。</p>
+  </section>
+  <section class="pane" id="pFault">
+    <h3>环境</h3>
+    <div class="sl"><span>阵风</span><input type="range" id="fWind" min="0" max="1" step="0.05" value="0"><output id="oWind">0</output></div>
+    <div class="sl"><span>重心偏移</span><input type="range" id="fCg" min="-10" max="10" step="1" value="0"><output id="oCg">0 mm</output></div>
+    <h3>无线（ESP-NOW）</h3>
+    <div class="sl"><span>丢包率</span><input type="range" id="fLoss" min="0" max="0.9" step="0.02" value="0.02"><output id="oLoss">2%</output></div>
+    <div class="sl"><span>延迟</span><input type="range" id="fLat" min="1" max="200" step="1" value="2"><output id="oLat">2 ms</output></div>
+    <div class="btns"><button id="fRc" class="danger">关掉遥控器</button></div>
+    <p class="note">关掉遥控器（或丢包率拉到 90%）：超过 300ms 收不到包，固件进入失控保护，红绿交替闪，放平并在 3 秒内慢慢降油门。延迟大不会触发失控保护，但操控会“慢半拍”，容易打过头。</p>
+    <h3>电机（MOS 管 / 电机损坏）</h3>
+    <div id="motors"></div>
+    <h3>传感器</h3>
+    <div class="btns"><button id="fImu" class="danger">MPU6050 接线松了</button></div>
+    <p class="note">I2C 读不到数据：固件立刻停电机，进炸机锁定。真机上这就是“空中突然掉下来”。</p>
+    <h3>电池</h3>
+    <div class="sl"><span>内阻</span><input type="range" id="fR" min="0.03" max="0.4" step="0.01" value="0.06"><output id="oR">60 mΩ</output></div>
+    <div class="btns"><button id="fLow">跳到快没电</button><button id="fFull">换满电电池</button><button id="fBoot">拔电重启</button></div>
+    <p class="note">老电池内阻大，猛推油门时电压会被拉低。拉到 3.3V 稳压芯片撑不住、ESP32 低于约 2.7V 就会复位重启，飞机直接掉下来。可以把内阻拉到 0.35Ω、再点“跳到快没电”、然后猛推油门看看。</p>
+  </section>
+  <section class="pane" id="pSer">
+    <h3>串口监视器（115200）</h3>
+    <div id="serial"></div>
+    <form id="serform"><input id="serin" placeholder="输入命令，例如 status" autocomplete="off" autocapitalize="off"><button>发送</button></form>
+    <div class="btns"><button data-cmd="help">help</button><button data-cmd="status">status</button><button data-cmd="get">get</button><button data-cmd="calacc">calacc</button></div>
+  </section>
+  <section class="pane" id="pChart">
+    <h3>横滚角：你想要的 / 真实的 / 飞控以为的</h3>
+    <canvas id="chart"></canvas>
+    <div class="legend"><span><i style="background:#d08a3c"></i>摇杆想要</span><span><i style="background:#e6efe9"></i>真实</span><span><i style="background:#5fd39a"></i>飞控估计（Mahony）</span></div>
+    <p class="note">“飞控估计”和“真实”之间的差，就是传感器噪声和零偏造成的误差。打开“阵风”或调 PID 看曲线怎么变。</p>
+  </section>
+</aside>
+
+<div id="touch">
+  <div class="stick" id="stL"><span id="stLlab">上下：升降 左右：偏航</span><i></i></div>
+  <div class="stick" id="stR"><span>俯仰 / 横滚</span><i></i></div>
+  <div id="tbtn"><button id="tArm">解锁</button><button id="tDis">上锁</button><button id="tMode">模式</button></div>
+</div>
+
+<div id="toast"></div>
+<div id="boot"><div><h2>正在给虚拟 ESP32 上电…</h2><p id="bootMsg">加载飞控固件（WebAssembly）和 3D 场景</p></div></div>
+
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
